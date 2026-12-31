@@ -47,6 +47,22 @@ local State = {
 	Mutation = "All",
 	MinFruitExp = 0,
 	MinGiant = 0,
+	AutoTrain = false,
+	AutoFeed = false,
+	AutoTakeEgg = false,
+	AutoPlaceEggs = false,
+	AutoHatch = false,
+	AutoEquipBest = false,
+	AutoSellPets = false,
+	AutoUpgradeIncubator = false,
+	AutoUpgradePen = false,
+	AutoUpgradeTraining = false,
+	AutoClaimRewards = false,
+	AutoBuyMount = false,
+	AutoBuyTrails = false,
+	AutoBuyMarket = false,
+	AutoSanta = false,
+	EspRarity = "All",
 	ChopDelay = 0.3,
 	WalkSpeed = 16,
 	JumpPower = 50,
@@ -198,6 +214,56 @@ local function touchObject(entry)
 		pcall(firetouchinterest, root, entry.Instance, 0)
 		pcall(firetouchinterest, root, entry.Instance, 1)
 	end
+end
+
+local function activateByKeywords(keywords)
+	local root = getRoot()
+	if not root then
+		return nil
+	end
+	local best, bestDistance = nil, math.huge
+	for _, instance in ipairs(workspace:GetDescendants()) do
+		local name = string.lower(instance.Name)
+		local match = false
+		for _, keyword in ipairs(keywords) do
+			if string.find(name, keyword, 1, true) then
+				match = true
+				break
+			end
+		end
+		if match and (instance:IsA("Model") or instance:IsA("BasePart")) then
+			local position = objectPosition(instance)
+			if position then
+				local distance = (position - root.Position).Magnitude
+				if distance < bestDistance then
+					best, bestDistance = { Instance = instance, Position = position }, distance
+				end
+			end
+		end
+	end
+	if not best then
+		return nil
+	end
+	moveNear(best.Position, 3)
+	local clickDetector = best.Instance:FindFirstChildWhichIsA("ClickDetector", true)
+	if clickDetector and typeof(fireclickdetector) == "function" then
+		pcall(fireclickdetector, clickDetector)
+	end
+	local prompt = best.Instance:FindFirstChildWhichIsA("ProximityPrompt", true)
+	if prompt and typeof(fireproximityprompt) == "function" then
+		pcall(fireproximityprompt, prompt)
+	end
+	touchObject(best)
+	return best
+end
+
+local function keywordLoop(stateKey, keywords, delay)
+	task.spawn(function()
+		while State[stateKey] do
+			activateByKeywords(keywords)
+			task.wait(delay or 1)
+		end
+	end)
 end
 
 -- ============================== GUI ROOT ==============================
@@ -491,10 +557,15 @@ local function addTab(name, label, yOffset)
 	return page
 end
 
-local chopPage = addTab("Chop", "Chop Tree", 40)
-local eventPage = addTab("Event", "Event", 88)
+local generalPage = addTab("General", "General", 40)
+local chopPage = addTab("Chop", "Chop Tree", 88)
+local eggsPage = addTab("Eggs", "Eggs & Pets", 136)
+local upgradePage = addTab("Upgrade", "Upgrade", 184)
+local visualPage = addTab("Visual", "Visual / ESP", 232)
+local eventPage = addTab("Event", "Event", 280)
+local settingsPage = addTab("Settings", "Settings", 328)
 local collectPage = chopPage
-local playerPage = chopPage
+local playerPage = visualPage
 
 -- Sidebar user badge
 local userBadge = create("Frame", {
@@ -897,6 +968,104 @@ local eventNote = rowLabel(eventCard, 58, "More event features can be added here
 eventNote.TextColor3 = Theme.Muted
 eventNote.TextSize = 12
 
+-- ============================== GENERAL PAGE ==============================
+
+sectionTitle(generalPage, "General")
+local generalCard = sectionCard(generalPage, 196)
+local generalNote = rowLabel(generalCard, 12, "Use the Chop Tree tab for Auto Chop and Collect Fruit.")
+generalNote.TextWrapped = true
+generalNote.Size = UDim2.new(1, -36, 0, 44)
+rowToggle(generalCard, 64, "Auto Train", "AutoTrain", function(on)
+	if on then keywordLoop("AutoTrain", { "train", "training" }, 1) end
+end)
+rowToggle(generalCard, 106, "Auto Claim All Rewards", "AutoClaimRewards", function(on)
+	if on then keywordLoop("AutoClaimRewards", { "claim", "reward" }, 2) end
+end)
+local generalNote2 = rowLabel(generalCard, 150, "Detection is based on object names in the game.")
+generalNote2.TextColor3 = Theme.Muted
+generalNote2.TextSize = 12
+
+-- ============================== EGGS & PETS PAGE ==============================
+
+sectionTitle(eggsPage, "Eggs & Pets")
+local eggsCard = sectionCard(eggsPage, 322)
+rowToggle(eggsCard, 10, "Auto Feed", "AutoFeed", function(on)
+	if on then keywordLoop("AutoFeed", { "feed" }, 1) end
+end)
+rowToggle(eggsCard, 52, "Auto Take Egg", "AutoTakeEgg", function(on)
+	if on then keywordLoop("AutoTakeEgg", { "take egg", "collect egg" }, 1) end
+end)
+rowToggle(eggsCard, 94, "Auto Place Eggs (max. 4)", "AutoPlaceEggs", function(on)
+	if on then keywordLoop("AutoPlaceEggs", { "place egg", "incubator" }, 1) end
+end)
+rowToggle(eggsCard, 136, "Auto Hatch Ready Eggs", "AutoHatch", function(on)
+	if on then keywordLoop("AutoHatch", { "hatch" }, 1) end
+end)
+rowToggle(eggsCard, 178, "Auto Equip Best (every 1 minute)", "AutoEquipBest", function(on)
+	if on then keywordLoop("AutoEquipBest", { "equip best", "equip" }, 60) end
+end)
+rowToggle(eggsCard, 220, "Auto Sell Pets", "AutoSellPets", function(on)
+	if on then keywordLoop("AutoSellPets", { "sell pet", "sell" }, 2) end
+end)
+local eggsNote = rowLabel(eggsCard, 268, "These use name-based detection and nearby prompts/buttons.")
+eggsNote.TextColor3 = Theme.Muted
+eggsNote.TextSize = 12
+eggsNote.TextWrapped = true
+eggsNote.Size = UDim2.new(1, -36, 0, 40)
+
+-- ============================== UPGRADE PAGE ==============================
+
+sectionTitle(upgradePage, "Upgrade")
+local upgradeCard = sectionCard(upgradePage, 322)
+rowToggle(upgradeCard, 10, "Auto Upgrade Incubator", "AutoUpgradeIncubator", function(on)
+	if on then keywordLoop("AutoUpgradeIncubator", { "upgrade incubator", "incubator" }, 2) end
+end)
+rowToggle(upgradeCard, 52, "Auto Upgrade Pen", "AutoUpgradePen", function(on)
+	if on then keywordLoop("AutoUpgradePen", { "upgrade pen", "pen" }, 2) end
+end)
+rowToggle(upgradeCard, 94, "Auto Upgrade Training", "AutoUpgradeTraining", function(on)
+	if on then keywordLoop("AutoUpgradeTraining", { "upgrade training", "training" }, 2) end
+end)
+rowToggle(upgradeCard, 136, "Auto Buy Mount", "AutoBuyMount", function(on)
+	if on then keywordLoop("AutoBuyMount", { "buy mount", "mount" }, 2) end
+end)
+rowToggle(upgradeCard, 178, "Auto Buy Trails", "AutoBuyTrails", function(on)
+	if on then keywordLoop("AutoBuyTrails", { "buy trail", "trail" }, 2) end
+end)
+rowToggle(upgradeCard, 220, "Auto Buy Market (Points)", "AutoBuyMarket", function(on)
+	if on then keywordLoop("AutoBuyMarket", { "buy market", "market" }, 2) end
+end)
+local upgradeNote = rowLabel(upgradeCard, 268, "Upgrades are triggered from nearby prompts/buttons by name.")
+upgradeNote.TextColor3 = Theme.Muted
+upgradeNote.TextSize = 12
+upgradeNote.TextWrapped = true
+upgradeNote.Size = UDim2.new(1, -36, 0, 40)
+
+-- ============================== SETTINGS PAGE ==============================
+
+sectionTitle(settingsPage, "Settings")
+local settingsCard = sectionCard(settingsPage, 154)
+rowButton(settingsCard, 12, "Save UI Settings", "Save", function()
+	if typeof(writefile) == "function" then
+		local data = "Priority=" .. State.Priority .. "\nArea=" .. State.Area
+			.. "\nWalkSpeed=" .. tostring(State.WalkSpeed)
+			.. "\nJumpPower=" .. tostring(State.JumpPower) .. "\n"
+		pcall(writefile, "lzu_hub_settings.txt", data)
+	end
+end)
+local settingsNote = rowLabel(settingsCard, 58, "Toggle UI: RightControl. Settings save to lzu_hub_settings.txt.")
+settingsNote.TextColor3 = Theme.Muted
+settingsNote.TextSize = 12
+settingsNote.TextWrapped = true
+settingsNote.Size = UDim2.new(1, -36, 0, 44)
+rowDropdown(settingsCard, 106, "Filter Rarity ESP", "EspRarity", { "All", "Common", "Rare", "Epic", "Legendary" })
+
+-- Event: Auto Santa toggle
+local eventCard2 = sectionCard(eventPage, 60)
+rowToggle(eventCard2, 12, "Auto Santa's Night", "AutoSanta", function(on)
+	if on then keywordLoop("AutoSanta", { "santa", "holiday", "event" }, 2) end
+end)
+
 -- ============================== STATS + START ==============================
 
 task.spawn(function()
@@ -914,4 +1083,4 @@ task.spawn(function()
 	end
 end)
 
-showPage("Chop")
+showPage("General")

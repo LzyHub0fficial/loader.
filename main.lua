@@ -4,7 +4,7 @@
     Chop Tree feature UI straight away.
 ]]
 
-local SCRIPT_URL = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua?v=5"
+local SCRIPT_URL = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua?v=6"
 
 local ok, err = pcall(function()
 	local source = game:HttpGet(SCRIPT_URL)
