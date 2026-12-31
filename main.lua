@@ -48,7 +48,7 @@ local Config = {
 		{
 			Name = "Chop Tree and Grow an Egg",
 			Description = "Auto Chop, Auto Collect Fruit and Eggs, ESP, speed controls.",
-			ScriptUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua",
+			ScriptUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua?v=3",
 			Premium = false,
 			PlaceIds = {},
 			Icon = "",
@@ -505,6 +505,7 @@ local function executeGame(gameEntry, button)
 
 		if ok then
 			toast("Success", gameEntry.Name .. " executed.")
+			window.Visible = false
 		else
 			toast("Failed", tostring(err), true)
 		end

@@ -198,10 +198,22 @@ end
 -- ============================== GUI ROOT ==============================
 
 local guiParent = getGuiParent()
-local oldGui = guiParent:FindFirstChild("LzuChopTree")
-if oldGui then
-	oldGui:Destroy()
+-- Remove any older version of this UI, wherever a previous run parented it.
+for _, parent in ipairs({ guiParent, LocalPlayer:FindFirstChildOfClass("PlayerGui") }) do
+	if parent then
+		local oldGui = parent:FindFirstChild("LzuChopTree")
+		if oldGui then
+			oldGui:Destroy()
+		end
+	end
 end
+pcall(function()
+	local coreGui = game:GetService("CoreGui")
+	local oldGui = coreGui:FindFirstChild("LzuChopTree")
+	if oldGui then
+		oldGui:Destroy()
+	end
+end)
 
 local screenGui = create("ScreenGui", {
 	Name = "LzuChopTree",
@@ -446,10 +458,10 @@ local function addTab(name, label, yOffset)
 	return page
 end
 
-local chopPage = addTab("Chop", "⚙  Chop Tree", 40)
-local collectPage = addTab("Collect", "🍎  Collect Fruit", 88)
-local playerPage = addTab("Player", "👤  Player", 136)
-local eventPage = addTab("Event", "🎁  Event", 184)
+local chopPage = addTab("Chop", "Chop Tree", 40)
+local collectPage = addTab("Collect", "Collect Fruit", 88)
+local playerPage = addTab("Player", "Player", 136)
+local eventPage = addTab("Event", "Event", 184)
 
 -- Sidebar user badge
 local userBadge = create("Frame", {
