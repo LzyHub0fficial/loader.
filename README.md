@@ -1,9 +1,10 @@
 # Lzu-hub
 
-A Roblox loader UI with a home menu (CHOOSE GAME) before executing,
-a game list with icons, search, FREE/PREMIUM badges, per-game
-Auto Execute pills, toast notifications, a RightShift UI toggle,
-a What's New popup, a Settings page, and current-game detection.
+Chop Tree and Grow an Egg script with a sidebar UI (Chop Tree / Event),
+Auto Chop, Auto Collect Fruit and Eggs, Priority and Area dropdowns,
+tree/fruit/egg ESP, WalkSpeed and JumpPower inputs, Anti-AFK, and FPS Boost.
+There is no game-selection menu: running the loader opens the feature UI
+directly.
 
 ## How to run
 
@@ -11,7 +12,4 @@ a What's New popup, a Settings page, and current-game detection.
 loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/main.lua"))()
 ```
 
-## Configuration
-
-Edit the `CONFIG` section in `main.lua` to change the loader name, accent
-color, Discord link, key gate, and the game list with its script URLs.
+Toggle the UI with RightControl.
