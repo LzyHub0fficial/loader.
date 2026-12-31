@@ -1,5 +1,7 @@
 -- Lzy hub loader with key system
-local KEY = "Lzy-1945"
+local KEY = "Lzy-1945" -- lifetime key
+local TIMED_KEY = "Lzy-Free" -- get-key, valid for 24 hours after first use
+local TIMED_KEY_SECONDS = 24 * 60 * 60
 local KEY_FILE = "lzyhub_key.txt"
 local SCRIPT_URL = "https://raw.githubusercontent.com/muhawalrajab-glitch/Lzu-hub/main/lzyhub.txt"
 
@@ -26,14 +28,26 @@ local function savedKey()
 		if ok and exists then
 			local okRead, content = pcall(readfile, KEY_FILE)
 			if okRead and content then
-				return string.gsub(content, "%s+", "")
+				local key, stamp = string.match(content, "^%s*([^|%s]+)|?(%d*)")
+				return key, tonumber(stamp)
 			end
 		end
 	end
-	return nil
+	return nil, nil
 end
 
-if savedKey() == KEY then
+local function keyIsValid(key, stamp)
+	if key == KEY then
+		return true -- lifetime
+	end
+	if key == TIMED_KEY and stamp then
+		return os.time() - stamp < TIMED_KEY_SECONDS
+	end
+	return false
+end
+
+local existingKey, existingStamp = savedKey()
+if keyIsValid(existingKey, existingStamp) then
 	runScript()
 	return
 end
@@ -66,8 +80,8 @@ end
 
 local window = Instance.new("Frame")
 window.Name = "Window"
-window.Size = UDim2.new(0, 380, 0, 300)
-window.Position = UDim2.new(0.5, -190, 0.5, -150)
+window.Size = UDim2.new(0, 380, 0, 356)
+window.Position = UDim2.new(0.5, -190, 0.5, -178)
 window.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
 window.BorderSizePixel = 0
 window.Active = true
@@ -161,13 +175,33 @@ close.MouseButton1Click:Connect(function()
 	gui:Destroy()
 end)
 
+local getKey = Instance.new("TextButton")
+getKey.Size = UDim2.new(1, -48, 0, 42)
+getKey.Position = UDim2.new(0, 24, 0, 272)
+getKey.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
+getKey.Text = "Get Key (24 Hours)"
+getKey.TextColor3 = Color3.fromRGB(255, 255, 255)
+getKey.Font = Enum.Font.GothamBold
+getKey.TextSize = 14
+getKey.AutoButtonColor = true
+getKey.Parent = window
+corner(getKey, 10)
+getKey.MouseButton1Click:Connect(function()
+	input.Text = TIMED_KEY
+	if typeof(setclipboard) == "function" then
+		pcall(setclipboard, TIMED_KEY)
+	end
+	status.TextColor3 = Color3.fromRGB(158, 158, 172)
+	status.Text = "Timed key filled in. Press Check Key."
+end)
+
 check.MouseButton1Click:Connect(function()
 	local entered = string.gsub(input.Text, "%s+", "")
-	if entered == KEY then
+	if entered == KEY or entered == TIMED_KEY then
 		status.TextColor3 = Color3.fromRGB(80, 220, 140)
-		status.Text = "Key accepted. Loading..."
+		status.Text = entered == KEY and "Lifetime key accepted. Loading..." or "24-hour key accepted. Loading..."
 		if typeof(writefile) == "function" then
-			pcall(writefile, KEY_FILE, KEY)
+			pcall(writefile, KEY_FILE, entered .. "|" .. tostring(os.time()))
 		end
 		task.wait(0.4)
 		gui:Destroy()
