@@ -1,17 +1,16 @@
 # Lzu-hub
 
-Loader UI Roblox dengan katalog game, pencarian, kartu FREE/PREMIUM,
-notifikasi toast, toggle UI dengan tombol RightShift, popup What's New,
-halaman Settings, deteksi game yang sedang dimainkan, dan toggle
-Auto Execute.
+A Roblox loader UI with a game catalog, search, FREE/PREMIUM cards,
+toast notifications, a RightShift UI toggle, a What's New popup,
+a Settings page, current-game detection, and an Auto Execute toggle.
 
-## Cara menjalankan
+## How to run
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/main.lua"))()
 ```
 
-## Konfigurasi
+## Configuration
 
-Ubah bagian `CONFIG` di `main.lua` untuk mengganti nama loader, warna aksen,
-link Discord, key gate, dan daftar game beserta URL script-nya.
+Edit the `CONFIG` section in `main.lua` to change the loader name, accent
+color, Discord link, key gate, and the game list with its script URLs.

@@ -1,17 +1,17 @@
 --[[
     Loader UI (template)
-    Dibuat sebagai titik awal loader seperti katalog game pada umumnya:
-    window yang bisa digeser, pencarian, kartu game, tombol Execute,
-    notifikasi toast, toggle RightShift, dan key gate opsional.
+    A starting point for a game-catalog loader: draggable window, search,
+    game cards, Execute buttons, toast notifications, RightShift toggle,
+    What's New popup, Settings page, and an optional key gate.
 
-    Cara pakai:
-    1. Ubah bagian CONFIG di bawah (nama loader, warna, daftar game + URL script).
-    2. Jalankan file ini dari executor / tempat kamu biasa menjalankan script.
-    3. Tekan RightShift untuk menyembunyikan / menampilkan UI.
+    How to use:
+    1. Edit the CONFIG section below (loader name, color, game list + script URLs).
+    2. Run this file from your executor / wherever you normally run scripts.
+    3. Press RightShift to hide / show the UI.
 
-    Catatan key: ValidKeys di bawah hanya contoh lokal dan TIDAK aman untuk
-    produk berbayar, karena siapa pun bisa membaca isinya. Untuk key sungguhan,
-    verifikasi harus lewat server/API milikmu sendiri.
+    Key note: the ValidKeys below are only a local example and are NOT safe for
+    a paid product, because anyone can read them. For real keys, verify
+    through your own server/API.
 ]]
 
 -- ============================== CONFIG ==============================
@@ -19,53 +19,53 @@
 local Config = {
 	LoaderName = "Lzu-hub",
 	Subtitle = "Script Hub",
-	DiscordLink = "https://discord.gg/contoh",
+	DiscordLink = "https://discord.gg/example",
 	ToggleKey = Enum.KeyCode.RightShift,
 	AccentColor = Color3.fromRGB(255, 140, 0),
-	-- URL raw loader ini sendiri, dipakai fitur Auto Execute di Settings.
+	-- Raw URL of this loader itself, used by the Auto Execute setting.
 	LoaderUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/main.lua",
 
-	-- Popup "What's New" saat loader dibuka.
+	-- "What's New" popup shown when the loader opens.
 	ShowWhatsNew = true,
 	WhatsNew = {
-		"Game baru: Tebang Pohon untuk Telur (URL script menyusul).",
-		"Deteksi game yang sedang dimainkan, kartu yang cocok ditandai.",
-		"Toggle Auto Execute untuk memuat ulang loader saat teleport.",
+		"New game: Chop Tree and Grow an Egg (script URL coming soon).",
+		"Current-game detection, matching cards are highlighted.",
+		"Auto Execute toggle to reload the loader on teleport.",
 	},
 
-	-- Key gate (opsional)
+	-- Key gate (optional)
 	KeySystemEnabled = false,
 	ValidKeys = {
-		"CONTOH-KEY-1234",
+		"EXAMPLE-KEY-1234",
 	},
-	-- Kalau true, game bertanda Premium bisa dijalankan tanpa key.
+	-- If true, Premium games can run without a key.
 	PremiumUnlocked = false,
 
-	-- Daftar game. Isi ScriptUrl dengan URL raw script (.lua) milikmu.
-	-- PlaceIds (opsional): daftar PlaceId game ini, untuk deteksi game saat ini.
+	-- Game list. Set ScriptUrl to the raw URL of your own script (.lua).
+	-- PlaceIds (optional): this game's PlaceIds, for current-game detection.
 	Games = {
 		{
-			Name = "Tebang Pohon untuk Telur",
-			Description = "Tebang pohon dan besarkan telurmu. URL script menyusul.",
+			Name = "Chop Tree and Grow an Egg",
+			Description = "Chop trees and grow your egg. Script URL coming soon.",
 			ScriptUrl = "",
 			Premium = false,
 			PlaceIds = {},
 		},
 		{
-			Name = "Contoh Game 2",
-			Description = "Ganti nama, deskripsi, dan URL-nya.",
+			Name = "Example Game 2",
+			Description = "Replace the name, description, and URL.",
 			ScriptUrl = "",
 			Premium = false,
 		},
 		{
-			Name = "Contoh Game Premium",
-			Description = "Game ini ditandai Premium.",
+			Name = "Example Premium Game",
+			Description = "This game is marked Premium.",
 			ScriptUrl = "",
 			Premium = true,
 		},
 		{
-			Name = "Contoh Game 4",
-			Description = "Tambah / hapus entri di tabel Games ini.",
+			Name = "Example Game 4",
+			Description = "Add / remove entries in this Games table.",
 			ScriptUrl = "",
 			Premium = false,
 		},
@@ -234,7 +234,7 @@ local window = create("Frame", {
 addCorner(window, 12)
 addStroke(window)
 
--- Header (area drag)
+-- Header (drag area)
 local header = create("Frame", {
 	Name = "Header",
 	Size = UDim2.new(1, 0, 0, 58),
@@ -257,7 +257,7 @@ create("TextLabel", {
 	Size = UDim2.new(1, -140, 0, 16),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.Gotham,
-	Text = Config.Subtitle .. "  •  Halo, " .. LocalPlayer.DisplayName,
+	Text = Config.Subtitle .. "  •  Hello, " .. LocalPlayer.DisplayName,
 	TextColor3 = Theme.Muted,
 	TextSize = 12,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -301,7 +301,7 @@ closeButton.MouseButton1Click:Connect(function()
 	screenGui:Destroy()
 end)
 
--- Drag window dari header
+-- Drag the window from the header
 local dragging = false
 local dragStart = nil
 local windowStart = nil
@@ -351,7 +351,7 @@ local searchBox = create("TextBox", {
 	BackgroundColor3 = Theme.Panel,
 	BorderSizePixel = 0,
 	Font = Enum.Font.Gotham,
-	PlaceholderText = "Cari game...",
+	PlaceholderText = "Search games...",
 	PlaceholderColor3 = Theme.Muted,
 	Text = "",
 	TextColor3 = Theme.Text,
@@ -391,12 +391,12 @@ local cards = {}
 
 local function executeGame(gameEntry, button)
 	if gameEntry.Premium and not premiumUnlocked then
-		toast("Premium", "Game ini khusus Premium. Masukkan key dulu.", true)
+		toast("Premium", "This game is Premium only. Enter a key first.", true)
 		return
 	end
 
 	if not gameEntry.ScriptUrl or gameEntry.ScriptUrl == "" then
-		toast("URL kosong", "Isi ScriptUrl untuk " .. gameEntry.Name .. " di CONFIG.", true)
+		toast("Empty URL", "Set ScriptUrl for " .. gameEntry.Name .. " in CONFIG.", true)
 		return
 	end
 
@@ -409,7 +409,7 @@ local function executeGame(gameEntry, button)
 			local source = game:HttpGet(gameEntry.ScriptUrl)
 			local chunk, compileError = loadstring(source)
 			if not chunk then
-				error(compileError or "Script gagal dikompilasi")
+				error(compileError or "Script failed to compile")
 			end
 			chunk()
 		end)
@@ -418,9 +418,9 @@ local function executeGame(gameEntry, button)
 		button.Active = true
 
 		if ok then
-			toast("Berhasil", gameEntry.Name .. " dijalankan.")
+			toast("Success", gameEntry.Name .. " executed.")
 		else
-			toast("Gagal", tostring(err), true)
+			toast("Failed", tostring(err), true)
 		end
 	end)
 end
@@ -538,7 +538,7 @@ addStroke(discordButton)
 discordButton.MouseButton1Click:Connect(function()
 	if typeof(setclipboard) == "function" then
 		setclipboard(Config.DiscordLink)
-		toast("Discord", "Link Discord disalin ke clipboard.")
+		toast("Discord", "Discord link copied to clipboard.")
 	else
 		toast("Discord", Config.DiscordLink)
 	end
@@ -584,7 +584,7 @@ if Config.KeySystemEnabled then
 		Size = UDim2.new(1, 0, 0, 20),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
-		Text = "Masukkan key untuk membuka loader",
+		Text = "Enter your key to open the loader",
 		TextColor3 = Theme.Muted,
 		TextSize = 13,
 		ZIndex = 11,
@@ -597,7 +597,7 @@ if Config.KeySystemEnabled then
 		BackgroundColor3 = Theme.Panel,
 		BorderSizePixel = 0,
 		Font = Enum.Font.Gotham,
-		PlaceholderText = "Masukkan key...",
+		PlaceholderText = "Enter key...",
 		PlaceholderColor3 = Theme.Muted,
 		Text = "",
 		TextColor3 = Theme.Text,
@@ -629,17 +629,17 @@ if Config.KeySystemEnabled then
 			if entered == validKey then
 				premiumUnlocked = true
 				overlay:Destroy()
-				toast("Key valid", "Selamat datang di " .. Config.LoaderName .. ".")
+				toast("Valid key", "Welcome to " .. Config.LoaderName .. ".")
 				return
 			end
 		end
-		toast("Key tidak valid", "Periksa lagi key yang kamu masukkan.", true)
+		toast("Invalid key", "Please check the key you entered.", true)
 	end)
 end
 
 -- ============================== CURRENT GAME ==============================
 
-local currentGameName = "Tidak diketahui"
+local currentGameName = "Unknown"
 do
 	local ok, info = pcall(function()
 		return MarketplaceService:GetProductInfo(game.PlaceId)
@@ -649,7 +649,7 @@ do
 	end
 end
 
--- Tandai kartu yang PlaceIds-nya cocok dengan game saat ini.
+-- Highlight cards whose PlaceIds match the current game.
 for _, card in ipairs(cards) do
 	local placeIds = card.Game.PlaceIds
 	if placeIds then
@@ -807,7 +807,7 @@ create("TextLabel", {
 	Size = UDim2.new(1, -36, 0, 20),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.Gotham,
-	Text = "Game saat ini: " .. currentGameName .. " (PlaceId " .. tostring(game.PlaceId) .. ")",
+	Text = "Current game: " .. currentGameName .. " (PlaceId " .. tostring(game.PlaceId) .. ")",
 	TextColor3 = Theme.Muted,
 	TextSize = 13,
 	TextTruncate = Enum.TextTruncate.AtEnd,
@@ -820,15 +820,15 @@ create("TextLabel", {
 	Size = UDim2.new(1, -36, 0, 20),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.Gotham,
-	Text = "Key system: " .. (Config.KeySystemEnabled and "aktif" or "nonaktif")
-		.. "  •  Premium: " .. (premiumUnlocked and "terbuka" or "terkunci"),
+	Text = "Key system: " .. (Config.KeySystemEnabled and "on" or "off")
+		.. "  •  Premium: " .. (premiumUnlocked and "unlocked" or "locked"),
 	TextColor3 = Theme.Muted,
 	TextSize = 13,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	ZIndex = 6,
 }, settingsPanel)
 
--- Toggle Auto Execute: tulis/hapus file autoexec + queue_on_teleport bila tersedia.
+-- Auto Execute toggle: write/remove the autoexec file + queue_on_teleport if available.
 local autoExecuteOn = false
 
 local autoExecuteButton = create("TextButton", {
@@ -866,9 +866,9 @@ local function setAutoExecute(enabled)
 		end
 		if wrote or queue then
 			autoExecuteOn = true
-			toast("Auto Execute", "Aktif. Loader akan dimuat ulang saat teleport.")
+			toast("Auto Execute", "On. The loader will reload on teleport.")
 		else
-			toast("Auto Execute", "Executor ini tidak mendukung writefile/queue_on_teleport.", true)
+			toast("Auto Execute", "This executor does not support writefile/queue_on_teleport.", true)
 		end
 	else
 		if typeof(delfile) == "function" then
@@ -876,7 +876,7 @@ local function setAutoExecute(enabled)
 			pcall(delfile, "lzu_hub_autoexec.lua")
 		end
 		autoExecuteOn = false
-		toast("Auto Execute", "Nonaktif.")
+		toast("Auto Execute", "Off.")
 	end
 
 	autoExecuteButton.Text = "Auto Execute: " .. (autoExecuteOn and "ON" or "OFF")
@@ -894,7 +894,7 @@ local whatsNewButton = create("TextButton", {
 	BackgroundColor3 = Theme.Panel,
 	BorderSizePixel = 0,
 	Font = Enum.Font.GothamBold,
-	Text = "Lihat What's New",
+	Text = "View What's New",
 	TextColor3 = Theme.Text,
 	TextSize = 14,
 	AutoButtonColor = false,
@@ -912,4 +912,4 @@ if Config.ShowWhatsNew then
 	task.delay(0.6, showWhatsNew)
 end
 
-toast(Config.LoaderName, "Loader siap. Game saat ini: " .. currentGameName .. ".")
+toast(Config.LoaderName, "Loader ready. Current game: " .. currentGameName .. ".")
