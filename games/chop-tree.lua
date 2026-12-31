@@ -63,6 +63,31 @@ local State = {
 	AutoBuyMarket = false,
 	AutoSanta = false,
 	EspRarity = "All",
+	TravelMethod = "Instant",
+	CollectMinGiant = 0,
+	TrainWhenIdle = false,
+	FeedAt = 10,
+	TargetEgg = 4,
+	AutoTakePet = false,
+	SellRarity = "All",
+	SellMaxValue = 0,
+	SellMaxGiant = 0,
+	AutoUnlockIncubator = false,
+	MountChoice = "Select...",
+	TrailChoice = "Select...",
+	MarketItemType = "Egg",
+	MarketCategory = "All",
+	MarketMaxPrice = 0,
+	TreeEsp = false,
+	FruitEsp = false,
+	EggEsp = false,
+	EspMinGiant = 0,
+	EspMinPrice = 0,
+	LowGraphics = false,
+	NoShadows = false,
+	Fullbright = false,
+	UiScaleChoice = "Full-size layout",
+	ThemePreset = "Violet",
 	ChopDelay = 0.3,
 	WalkSpeed = 16,
 	JumpPower = 50,
@@ -1064,6 +1089,127 @@ rowDropdown(settingsCard, 106, "Filter Rarity ESP", "EspRarity", { "All", "Commo
 local eventCard2 = sectionCard(eventPage, 60)
 rowToggle(eventCard2, 12, "Auto Santa's Night", "AutoSanta", function(on)
 	if on then keywordLoop("AutoSanta", { "santa", "holiday", "event" }, 2) end
+end)
+
+local function startEsp()
+	task.spawn(function()
+		while State.Esp do
+			clearEsp()
+			local colors = { tree = Theme.Accent, fruit = Theme.Fruit, egg = Theme.Success }
+			for keyword, color in pairs(colors) do
+				for _, entry in ipairs(findObjects(keyword)) do
+					local highlight = create("Highlight", {
+						Name = "LzyEsp",
+						FillColor = color,
+						FillTransparency = 0.6,
+						OutlineTransparency = 0.2,
+					}, entry.Instance)
+					espHighlights[#espHighlights + 1] = highlight
+				end
+			end
+			task.wait(2)
+		end
+		clearEsp()
+	end)
+end
+
+local function fpsBoost()
+	pcall(function()
+		Lighting.GlobalShadows = false
+	end)
+	for _, instance in ipairs(workspace:GetDescendants()) do
+		if instance:IsA("ParticleEmitter") or instance:IsA("Trail")
+			or instance:IsA("Smoke") or instance:IsA("Fire") then
+			instance.Enabled = false
+		end
+	end
+end
+
+-- ============================== EXTRA CONTROLS ==============================
+
+local chopExtra = sectionCard(chopPage, 196)
+rowDropdown(chopExtra, 10, "Travel Method", "TravelMethod", { "Instant", "Walk" })
+rowInput(chopExtra, 56, "Minimum Giant Auto Collect (%)", "CollectMinGiant", 0)
+rowToggle(chopExtra, 102, "Train When Idle", "TrainWhenIdle", function(on)
+	if on then keywordLoop("TrainWhenIdle", { "train", "training" }, 2) end
+end)
+local chopExtraNote = rowLabel(chopExtra, 150, "Travel Method Walk moves on foot instead of teleporting.")
+chopExtraNote.TextColor3 = Theme.Muted
+chopExtraNote.TextSize = 12
+chopExtraNote.TextWrapped = true
+chopExtraNote.Size = UDim2.new(1, -36, 0, 36)
+
+local eggsExtra = sectionCard(eggsPage, 322)
+rowInput(eggsExtra, 10, "Feed At (secured fruit count)", "FeedAt", 10)
+rowInput(eggsExtra, 56, "Target Egg Incubator Slot", "TargetEgg", 4)
+rowToggle(eggsExtra, 102, "Auto Take Pet from Pen to Inventory", "AutoTakePet", function(on)
+	if on then keywordLoop("AutoTakePet", { "take pet", "pen" }, 2) end
+end)
+rowDropdown(eggsExtra, 148, "Sell Pet Rarity", "SellRarity", { "All", "Common", "Rare", "Epic", "Legendary" })
+rowInput(eggsExtra, 194, "Maximum Sell Value (Cash)", "SellMaxValue", 0)
+rowInput(eggsExtra, 240, "Maximum Giant (%)", "SellMaxGiant", 0)
+
+local upgradeExtra = sectionCard(upgradePage, 368)
+rowToggle(upgradeExtra, 10, "Auto Unlock Incubator", "AutoUnlockIncubator", function(on)
+	if on then keywordLoop("AutoUnlockIncubator", { "unlock incubator", "incubator" }, 2) end
+end)
+rowDropdown(upgradeExtra, 56, "Select Mount", "MountChoice", { "Select...", "Mount (Cash)" })
+rowDropdown(upgradeExtra, 102, "Select Trail", "TrailChoice", { "Select...", "Trail (Cash)" })
+rowDropdown(upgradeExtra, 148, "Market Item Type", "MarketItemType", { "Egg", "Fruit" })
+rowDropdown(upgradeExtra, 194, "Market Category", "MarketCategory", { "All", "None" })
+rowInput(upgradeExtra, 240, "Maximum Price per Item (Points)", "MarketMaxPrice", 0)
+rowButton(upgradeExtra, 292, "Refresh Market Item List", "Refresh", function() end)
+
+sectionTitle(visualPage, "Visual / ESP")
+local visualCard = sectionCard(visualPage, 322)
+rowToggle(visualCard, 10, "Tree ESP (fruit, area, HP, mutation)", "TreeEsp", function(on)
+	State.Esp = on
+	if on then startEsp() else clearEsp() end
+end)
+rowToggle(visualCard, 52, "Ground Fruit ESP", "FruitEsp", function(on)
+	State.Esp = on
+	if on then startEsp() else clearEsp() end
+end)
+rowToggle(visualCard, 94, "Egg ESP (owner & Ready)", "EggEsp", function(on)
+	State.Esp = on
+	if on then startEsp() else clearEsp() end
+end)
+rowInput(visualCard, 140, "ESP Minimum Giant (%)", "EspMinGiant", 0)
+rowInput(visualCard, 186, "ESP Minimum Price (Cash)", "EspMinPrice", 0)
+rowToggle(visualCard, 232, "Low Graphics", "LowGraphics", function(on)
+	if on then fpsBoost() end
+end)
+rowToggle(visualCard, 274, "Disable Global Shadows", "NoShadows", function(on)
+	pcall(function()
+		game:GetService("Lighting").GlobalShadows = not on
+	end)
+end)
+
+local settingsExtra = sectionCard(settingsPage, 276)
+rowDropdown(settingsExtra, 10, "UI Scale", "UiScaleChoice", { "Full-size layout", "Compact" })
+rowDropdown(settingsExtra, 56, "Theme Preset", "ThemePreset", { "Violet", "Ocean", "Forest", "Rose" })
+rowToggle(settingsExtra, 102, "Fullbright", "Fullbright", function(on)
+	pcall(function()
+		local lighting = game:GetService("Lighting")
+		lighting.Brightness = on and 2 or 1
+		lighting.ClockTime = on and 14 or lighting.ClockTime
+	end)
+end)
+rowButton(settingsExtra, 150, "Reset Default Appearance", "Reset", function()
+	State.ThemePreset = "Violet"
+	State.UiScaleChoice = "Full-size layout"
+end)
+rowButton(settingsExtra, 196, "Stop All Automation", "Stop", function()
+	for key, value in pairs(State) do
+		if type(value) == "boolean" then
+			State[key] = false
+		end
+	end
+	clearEsp()
+end)
+rowButton(settingsExtra, 238, "Unload Hub", "Unload", function()
+	clearEsp()
+	gui:Destroy()
 end)
 
 -- ============================== STATS + START ==============================
