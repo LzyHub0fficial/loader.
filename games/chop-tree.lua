@@ -24,10 +24,10 @@ local VirtualUser = game:GetService("VirtualUser")
 local LocalPlayer = Players.LocalPlayer
 
 local Theme = {
-	Background = Color3.fromRGB(16, 16, 20),
-	Sidebar = Color3.fromRGB(20, 20, 25),
-	Panel = Color3.fromRGB(26, 26, 32),
-	Card = Color3.fromRGB(30, 30, 38),
+	Background = Color3.fromRGB(10, 10, 12),
+	Sidebar = Color3.fromRGB(12, 12, 15),
+	Panel = Color3.fromRGB(18, 18, 22),
+	Card = Color3.fromRGB(24, 24, 30),
 	CardHover = Color3.fromRGB(38, 38, 48),
 	Text = Color3.fromRGB(242, 242, 247),
 	Muted = Color3.fromRGB(158, 158, 172),
@@ -321,7 +321,7 @@ local window = create("Frame", {
 	Name = "Window",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(0, 780, 0, 500),
+	Size = UDim2.new(0, 960, 0, 600),
 	BackgroundColor3 = Theme.Background,
 	BorderSizePixel = 0,
 	ClipsDescendants = true,
@@ -333,7 +333,7 @@ local windowScale = create("UIScale", {}, window)
 local function fitWindow()
 	local camera = workspace.CurrentCamera
 	local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
-	windowScale.Scale = math.clamp(math.min((viewport.X - 24) / 780, (viewport.Y - 24) / 500), 0.4, 1)
+	windowScale.Scale = math.clamp(math.min((viewport.X - 24) / 960, (viewport.Y - 24) / 600), 0.4, 1)
 end
 fitWindow()
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(fitWindow)
@@ -388,11 +388,11 @@ create("TextLabel", {
 local langPill = create("TextButton", {
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -372, 0, 14),
-	Size = UDim2.new(0, 56, 0, 30),
+	Size = UDim2.new(0, 76, 0, 32),
 	BackgroundColor3 = Theme.Panel,
 	BorderSizePixel = 0,
 	Font = Enum.Font.GothamBold,
-	Text = "EN",
+	Text = "◎  EN",
 	TextColor3 = Theme.Text,
 	TextSize = 12,
 	AutoButtonColor = false,
@@ -506,7 +506,7 @@ end)
 local sidebar = create("Frame", {
 	Name = "Sidebar",
 	Position = UDim2.new(0, 0, 0, 58),
-	Size = UDim2.new(0, 196, 1, -58),
+	Size = UDim2.new(0, 220, 1, -58),
 	BackgroundColor3 = Theme.Sidebar,
 	BorderSizePixel = 0,
 }, window)
@@ -524,8 +524,8 @@ create("TextLabel", {
 
 local content = create("Frame", {
 	Name = "Content",
-	Position = UDim2.new(0, 196, 0, 58),
-	Size = UDim2.new(1, -196, 1, -58),
+	Position = UDim2.new(0, 220, 0, 58),
+	Size = UDim2.new(1, -220, 1, -58),
 	BackgroundTransparency = 1,
 }, window)
 
@@ -648,7 +648,7 @@ create("TextLabel", {
 	Size = UDim2.new(0, 400, 0, 16),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.Gotham,
-	Text = "Lzy hub  •  Toggle UI: RightControl",
+	Text = "Lzy hub  •  Toggle UI: RightControl  •  Scroll Down",
 	TextColor3 = Theme.Muted,
 	TextSize = 11,
 	TextXAlignment = Enum.TextXAlignment.Right,
@@ -659,7 +659,7 @@ minimizeButton.MouseButton1Click:Connect(function()
 	minimized = not minimized
 	sidebar.Visible = not minimized
 	content.Visible = not minimized
-	window.Size = minimized and UDim2.new(0, 780, 0, 58) or UDim2.new(0, 780, 0, 500)
+	window.Size = minimized and UDim2.new(0, 960, 0, 58) or UDim2.new(0, 960, 0, 600)
 end)
 
 -- ============================== ROW COMPONENTS ==============================
@@ -731,7 +731,8 @@ local function rowToggle(card, yOffset, label, stateKey, onChange)
 
 	local function refresh()
 		local on = State[stateKey]
-		switch.BackgroundColor3 = on and Theme.Accent or Theme.CardHover
+		switch.BackgroundColor3 = on and Color3.fromRGB(245, 245, 250) or Theme.CardHover
+		knob.BackgroundColor3 = on and Color3.fromRGB(15, 15, 18) or Color3.fromRGB(255, 255, 255)
 		knob.Position = on and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
 	end
 	refresh()

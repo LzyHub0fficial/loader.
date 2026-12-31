@@ -1,7 +1,7 @@
 -- Lzy hub loader with key system
 local KEY = "Lzy-1945"
 local KEY_FILE = "lzyhub_key.txt"
-local SCRIPT_URL = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua?v=8"
+local SCRIPT_URL = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua?v=9"
 
 local function runScript()
 	local ok, source = pcall(function()
