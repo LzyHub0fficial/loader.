@@ -22,6 +22,16 @@ local Config = {
 	DiscordLink = "https://discord.gg/contoh",
 	ToggleKey = Enum.KeyCode.RightShift,
 	AccentColor = Color3.fromRGB(255, 140, 0),
+	-- URL raw loader ini sendiri, dipakai fitur Auto Execute di Settings.
+	LoaderUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/main.lua",
+
+	-- Popup "What's New" saat loader dibuka.
+	ShowWhatsNew = true,
+	WhatsNew = {
+		"Popup What's New dan halaman Settings ditambahkan.",
+		"Deteksi game yang sedang dimainkan, kartu yang cocok ditandai.",
+		"Toggle Auto Execute untuk memuat ulang loader saat teleport.",
+	},
 
 	-- Key gate (opsional)
 	KeySystemEnabled = false,
@@ -32,6 +42,7 @@ local Config = {
 	PremiumUnlocked = false,
 
 	-- Daftar game. Isi ScriptUrl dengan URL raw script (.lua) milikmu.
+	-- PlaceIds (opsional): daftar PlaceId game ini, untuk deteksi game saat ini.
 	Games = {
 		{
 			Name = "Contoh Game 1",
@@ -65,6 +76,7 @@ local Config = {
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local LocalPlayer = Players.LocalPlayer
 
@@ -420,7 +432,7 @@ local function createCard(gameEntry, index)
 		BorderSizePixel = 0,
 	}, gameList)
 	addCorner(card, 10)
-	addStroke(card)
+	local cardStroke = addStroke(card)
 
 	create("TextLabel", {
 		Position = UDim2.new(0, 12, 0, 10),
@@ -487,6 +499,8 @@ local function createCard(gameEntry, index)
 
 	cards[#cards + 1] = {
 		Frame = card,
+		Stroke = cardStroke,
+		Game = gameEntry,
 		SearchText = string.lower(gameEntry.Name .. " " .. (gameEntry.Description or "")),
 	}
 end
@@ -622,4 +636,279 @@ if Config.KeySystemEnabled then
 	end)
 end
 
-toast(Config.LoaderName, "Loader siap. Tekan " .. Config.ToggleKey.Name .. " untuk toggle UI.")
+-- ============================== CURRENT GAME ==============================
+
+local currentGameName = "Tidak diketahui"
+do
+	local ok, info = pcall(function()
+		return MarketplaceService:GetProductInfo(game.PlaceId)
+	end)
+	if ok and info and info.Name then
+		currentGameName = info.Name
+	end
+end
+
+-- Tandai kartu yang PlaceIds-nya cocok dengan game saat ini.
+for _, card in ipairs(cards) do
+	local placeIds = card.Game.PlaceIds
+	if placeIds then
+		for _, placeId in ipairs(placeIds) do
+			if placeId == game.PlaceId then
+				card.Stroke.Color = Theme.Accent
+				card.Stroke.Thickness = 2
+			end
+		end
+	end
+end
+
+-- ============================== WHAT'S NEW ==============================
+
+local whatsNewPopup = create("Frame", {
+	Name = "WhatsNew",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0.5, 0),
+	Size = UDim2.new(0, 420, 0, 280),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 20,
+}, window)
+addCorner(whatsNewPopup, 12)
+addStroke(whatsNewPopup, Theme.Accent, 0.4)
+
+create("TextLabel", {
+	Position = UDim2.new(0, 20, 0, 16),
+	Size = UDim2.new(1, -70, 0, 26),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "What's New",
+	TextColor3 = Theme.Text,
+	TextSize = 19,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 21,
+}, whatsNewPopup)
+
+local whatsNewClose = create("TextButton", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -14, 0, 14),
+	Size = UDim2.new(0, 30, 0, 30),
+	BackgroundColor3 = Theme.Card,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "×",
+	TextColor3 = Theme.Text,
+	TextSize = 15,
+	AutoButtonColor = false,
+	ZIndex = 21,
+}, whatsNewPopup)
+addCorner(whatsNewClose, 8)
+
+whatsNewClose.MouseButton1Click:Connect(function()
+	whatsNewPopup.Visible = false
+end)
+
+local whatsNewList = create("Frame", {
+	Position = UDim2.new(0, 20, 0, 56),
+	Size = UDim2.new(1, -40, 1, -76),
+	BackgroundTransparency = 1,
+	ZIndex = 21,
+}, whatsNewPopup)
+
+create("UIListLayout", {
+	Padding = UDim.new(0, 10),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, whatsNewList)
+
+for index, entry in ipairs(Config.WhatsNew) do
+	create("TextLabel", {
+		LayoutOrder = index,
+		Size = UDim2.new(1, 0, 0, 36),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		Text = "•  " .. entry,
+		TextColor3 = Theme.Muted,
+		TextSize = 13,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 21,
+	}, whatsNewList)
+end
+
+local function showWhatsNew()
+	whatsNewPopup.Visible = true
+end
+
+-- ============================== SETTINGS ==============================
+
+local settingsButton = create("TextButton", {
+	Name = "Settings",
+	Position = UDim2.new(0, 196, 1, -44),
+	Size = UDim2.new(0, 110, 0, 32),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "Settings",
+	TextColor3 = Theme.Text,
+	TextSize = 13,
+	AutoButtonColor = false,
+}, body)
+addCorner(settingsButton, 8)
+addStroke(settingsButton)
+
+local settingsPanel = create("Frame", {
+	Name = "SettingsPanel",
+	Position = UDim2.new(0, 0, 0, 58),
+	Size = UDim2.new(1, 0, 1, -58),
+	BackgroundColor3 = Theme.Background,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 5,
+}, window)
+
+create("TextLabel", {
+	Position = UDim2.new(0, 18, 0, 14),
+	Size = UDim2.new(1, -80, 0, 24),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "Settings",
+	TextColor3 = Theme.Text,
+	TextSize = 18,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 6,
+}, settingsPanel)
+
+local settingsClose = create("TextButton", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -14, 0, 12),
+	Size = UDim2.new(0, 30, 0, 30),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "×",
+	TextColor3 = Theme.Text,
+	TextSize = 15,
+	AutoButtonColor = false,
+	ZIndex = 6,
+}, settingsPanel)
+addCorner(settingsClose, 8)
+
+settingsButton.MouseButton1Click:Connect(function()
+	settingsPanel.Visible = true
+end)
+
+settingsClose.MouseButton1Click:Connect(function()
+	settingsPanel.Visible = false
+end)
+
+create("TextLabel", {
+	Position = UDim2.new(0, 18, 0, 52),
+	Size = UDim2.new(1, -36, 0, 20),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	Text = "Game saat ini: " .. currentGameName .. " (PlaceId " .. tostring(game.PlaceId) .. ")",
+	TextColor3 = Theme.Muted,
+	TextSize = 13,
+	TextTruncate = Enum.TextTruncate.AtEnd,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 6,
+}, settingsPanel)
+
+create("TextLabel", {
+	Position = UDim2.new(0, 18, 0, 76),
+	Size = UDim2.new(1, -36, 0, 20),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	Text = "Key system: " .. (Config.KeySystemEnabled and "aktif" or "nonaktif")
+		.. "  •  Premium: " .. (premiumUnlocked and "terbuka" or "terkunci"),
+	TextColor3 = Theme.Muted,
+	TextSize = 13,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 6,
+}, settingsPanel)
+
+-- Toggle Auto Execute: tulis/hapus file autoexec + queue_on_teleport bila tersedia.
+local autoExecuteOn = false
+
+local autoExecuteButton = create("TextButton", {
+	Position = UDim2.new(0, 18, 0, 112),
+	Size = UDim2.new(0, 260, 0, 38),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "Auto Execute: OFF",
+	TextColor3 = Theme.Text,
+	TextSize = 14,
+	AutoButtonColor = false,
+	ZIndex = 6,
+}, settingsPanel)
+addCorner(autoExecuteButton, 8)
+addStroke(autoExecuteButton)
+
+local function setAutoExecute(enabled)
+	local snippet = 'loadstring(game:HttpGet("' .. Config.LoaderUrl .. '"))()'
+
+	if enabled then
+		local wrote = false
+		if typeof(writefile) == "function" then
+			wrote = pcall(writefile, "autoexec/lzu_hub.lua", snippet)
+				or pcall(writefile, "lzu_hub_autoexec.lua", snippet)
+		end
+		local queue = nil
+		if typeof(queue_on_teleport) == "function" then
+			queue = queue_on_teleport
+		elseif typeof(syn) == "table" and typeof(syn.queue_on_teleport) == "function" then
+			queue = syn.queue_on_teleport
+		end
+		if queue then
+			pcall(queue, snippet)
+		end
+		if wrote or queue then
+			autoExecuteOn = true
+			toast("Auto Execute", "Aktif. Loader akan dimuat ulang saat teleport.")
+		else
+			toast("Auto Execute", "Executor ini tidak mendukung writefile/queue_on_teleport.", true)
+		end
+	else
+		if typeof(delfile) == "function" then
+			pcall(delfile, "autoexec/lzu_hub.lua")
+			pcall(delfile, "lzu_hub_autoexec.lua")
+		end
+		autoExecuteOn = false
+		toast("Auto Execute", "Nonaktif.")
+	end
+
+	autoExecuteButton.Text = "Auto Execute: " .. (autoExecuteOn and "ON" or "OFF")
+	autoExecuteButton.BackgroundColor3 = autoExecuteOn and Theme.Accent or Theme.Panel
+	autoExecuteButton.TextColor3 = autoExecuteOn and Color3.fromRGB(20, 20, 20) or Theme.Text
+end
+
+autoExecuteButton.MouseButton1Click:Connect(function()
+	setAutoExecute(not autoExecuteOn)
+end)
+
+local whatsNewButton = create("TextButton", {
+	Position = UDim2.new(0, 290, 0, 112),
+	Size = UDim2.new(0, 180, 0, 38),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "Lihat What's New",
+	TextColor3 = Theme.Text,
+	TextSize = 14,
+	AutoButtonColor = false,
+	ZIndex = 6,
+}, settingsPanel)
+addCorner(whatsNewButton, 8)
+addStroke(whatsNewButton)
+
+whatsNewButton.MouseButton1Click:Connect(function()
+	settingsPanel.Visible = false
+	showWhatsNew()
+end)
+
+if Config.ShowWhatsNew then
+	task.delay(0.6, showWhatsNew)
+end
+
+toast(Config.LoaderName, "Loader siap. Game saat ini: " .. currentGameName .. ".")
