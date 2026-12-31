@@ -48,7 +48,7 @@ local Config = {
 		{
 			Name = "Chop Tree and Grow an Egg",
 			Description = "Auto Chop, Auto Collect Fruit and Eggs, ESP, speed controls.",
-			ScriptUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua?v=3",
+			ScriptUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua?v=4",
 			Premium = false,
 			PlaceIds = {},
 			Icon = "",
@@ -330,7 +330,7 @@ local logoutButton = create("TextButton", {
 	TextColor3 = Theme.Muted,
 	TextSize = 12,
 	AutoButtonColor = false,
-	Visible = Config.KeySystemEnabled,
+	Visible = true,
 }, header)
 addCorner(logoutButton, 8)
 
@@ -436,6 +436,7 @@ local searchBox = create("TextBox", {
 	BorderSizePixel = 0,
 	Font = Enum.Font.Gotham,
 	PlaceholderText = "Search games...",
+	Visible = false,
 	PlaceholderColor3 = Theme.Muted,
 	Text = "",
 	TextColor3 = Theme.Text,
@@ -455,8 +456,8 @@ create("UIPadding", {
 
 local gameList = create("ScrollingFrame", {
 	Name = "GameList",
-	Position = UDim2.new(0, 16, 0, 52),
-	Size = UDim2.new(1, -32, 1, -108),
+	Position = UDim2.new(0, 16, 0, 8),
+	Size = UDim2.new(1, -32, 1, -16),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	ScrollBarThickness = 4,
@@ -466,7 +467,7 @@ local gameList = create("ScrollingFrame", {
 }, gamesPage)
 
 local gridLayout = create("UIGridLayout", {
-	CellSize = UDim2.new(1, 0, 0, 78),
+	CellSize = UDim2.new(1, 0, 0, 88),
 	CellPadding = UDim2.new(0, 0, 0, 10),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, gameList)
@@ -582,6 +583,7 @@ local function createCard(gameEntry, index)
 		BorderSizePixel = 0,
 		Font = Enum.Font.GothamBold,
 		Text = gameEntry.Premium and "PREMIUM" or "FREE",
+		Visible = false,
 		TextColor3 = gameEntry.Premium and Color3.fromRGB(255, 255, 255) or Theme.Muted,
 		TextSize = 10,
 	}, card)
@@ -702,6 +704,7 @@ local discordButton = create("TextButton", {
 	AutoButtonColor = false,
 }, gamesPage)
 addCorner(discordButton, 8)
+discordButton.Visible = false
 addStroke(discordButton)
 
 discordButton.MouseButton1Click:Connect(function()
@@ -1029,6 +1032,7 @@ local settingsButton = create("TextButton", {
 	AutoButtonColor = false,
 }, gamesPage)
 addCorner(settingsButton, 8)
+settingsButton.Visible = false
 addStroke(settingsButton)
 
 local settingsPanel = create("Frame", {

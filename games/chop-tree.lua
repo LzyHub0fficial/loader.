@@ -42,8 +42,11 @@ local State = {
 	AutoCollectEggs = false,
 	Esp = false,
 	AntiAfk = false,
-	Priority = "Nearest",
-	Area = "All Areas",
+	Priority = "Farthest",
+	Area = "All (none)",
+	Mutation = "All",
+	MinFruitExp = 0,
+	MinGiant = 0,
 	ChopDelay = 0.3,
 	WalkSpeed = 16,
 	JumpPower = 50,
@@ -139,7 +142,7 @@ local function findObjects(keyword)
 	return found
 end
 
-local function findTarget(keyword)
+local function findTarget(keyword, nameFilter)
 	local root = getRoot()
 	if not root then
 		return nil
@@ -147,7 +150,9 @@ local function findTarget(keyword)
 	local best, bestDistance = nil, nil
 	for _, entry in ipairs(findObjects(keyword)) do
 		local distance = (entry.Position - root.Position).Magnitude
-		if State.Area == "Nearby" and distance > 250 then
+		if nameFilter and not string.find(string.lower(entry.Instance.Name), nameFilter, 1, true) then
+			-- skip objects that do not match the mutation filter
+		elseif State.Area == "Nearby" and distance > 250 then
 			-- skip far objects in Nearby mode
 		elseif not best
 			or (State.Priority == "Nearest" and distance < bestDistance)
@@ -289,10 +294,38 @@ create("TextLabel", {
 	TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
 
+local langPill = create("TextButton", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -372, 0, 14),
+	Size = UDim2.new(0, 56, 0, 30),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "EN",
+	TextColor3 = Theme.Text,
+	TextSize = 12,
+	AutoButtonColor = false,
+}, header)
+addCorner(langPill, 15)
+addStroke(langPill)
+
+local discordPill = create("TextButton", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -416, 0, 14),
+	Size = UDim2.new(0, 36, 0, 30),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "Discord",
+	TextColor3 = Theme.Muted,
+	TextSize = 10,
+	AutoButtonColor = false,
+}, header)
+discordPill.Visible = false
+
 local statsPill = create("Frame", {
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -104, 0, 14),
-	Size = UDim2.new(0, 300, 0, 30),
+	Size = UDim2.new(0, 260, 0, 30),
 	BackgroundColor3 = Theme.Panel,
 	BorderSizePixel = 0,
 }, header)
@@ -459,9 +492,9 @@ local function addTab(name, label, yOffset)
 end
 
 local chopPage = addTab("Chop", "Chop Tree", 40)
-local collectPage = addTab("Collect", "Collect Fruit", 88)
-local playerPage = addTab("Player", "Player", 136)
-local eventPage = addTab("Event", "Event", 184)
+local eventPage = addTab("Event", "Event", 88)
+local collectPage = chopPage
+local playerPage = chopPage
 
 -- Sidebar user badge
 local userBadge = create("Frame", {
@@ -697,9 +730,9 @@ end
 -- ============================== CHOP TREE PAGE ==============================
 
 sectionTitle(chopPage, "Chop Tree")
-local chopCard = sectionCard(chopPage, 196)
+local chopCard = sectionCard(chopPage, 224)
 
-local targetLabel = rowLabel(chopCard, 52, "Target: -")
+local targetLabel = rowLabel(chopCard, 94, "Target: -")
 targetLabel.TextColor3 = Theme.Muted
 
 rowToggle(chopCard, 10, "Auto Chop", "AutoChop", function(on)
@@ -727,15 +760,16 @@ rowToggle(chopCard, 10, "Auto Chop", "AutoChop", function(on)
 	end)
 end)
 
-rowDropdown(chopCard, 94, "Priority Auto Chop", "Priority", { "Nearest", "Farthest" })
-rowDropdown(chopCard, 136, "Area Auto Chop", "Area", { "All Areas", "Nearby" })
+rowInput(chopCard, 52, "Minimum Giant Auto Chop (%)", "MinGiant", 0, 100)
+rowDropdown(chopCard, 136, "Priority Auto Chop", "Priority", { "Nearest", "Farthest" })
+rowDropdown(chopCard, 178, "Area Auto Chop", "Area", { "All (none)", "Nearby" })
 local chopCard2 = sectionCard(chopPage, 60)
 rowInput(chopCard2, 12, "Chop Delay (seconds)", "ChopDelay", 0.1, 2)
 
 -- ============================== COLLECT FRUIT PAGE ==============================
 
 sectionTitle(collectPage, "Collect Fruit")
-local collectCard = sectionCard(collectPage, 280)
+local collectCard = sectionCard(collectPage, 364)
 
 local collectorLabel = rowLabel(collectCard, 52, "Collector: OFF")
 collectorLabel.TextColor3 = Theme.Muted
@@ -743,7 +777,7 @@ collectorLabel.TextColor3 = Theme.Muted
 local function collectLoop(stateKey, keyword, label)
 	task.spawn(function()
 		while State[stateKey] do
-			local target = findTarget(keyword)
+			local target = findTarget(keyword, keyword == "fruit" and State.Mutation ~= "All" and State.Mutation ~= "None" and string.lower(State.Mutation) or nil)
 			if target then
 				collectorLabel.Text = "Collector: " .. target.Instance.Name
 				moveNear(target.Position, 1)
@@ -766,15 +800,17 @@ rowToggle(collectCard, 10, "Auto Collect Fruit (All Areas)", "AutoCollectFruit",
 end)
 
 rowDropdown(collectCard, 94, "Priority Auto Collect Fruit", "Priority", { "Nearest", "Farthest" })
-rowDropdown(collectCard, 136, "Area Auto Collect", "Area", { "All Areas", "Nearby" })
+rowDropdown(collectCard, 136, "Area Auto Collect", "Area", { "All (none)", "Nearby" })
 
-rowToggle(collectCard, 188, "Auto Collect Eggs", "AutoCollectEggs", function(on)
+rowInput(collectCard, 178, "Minimum EXP Fruit", "MinFruitExp", 0, 1000000000)
+rowDropdown(collectCard, 220, "Mutasi Auto Collect Fruit", "Mutation", { "All", "None", "Golden", "Rainbow" })
+rowToggle(collectCard, 262, "Auto Collect Eggs", "AutoCollectEggs", function(on)
 	if on then
 		collectLoop("AutoCollectEggs", "egg", collectorLabel)
 	end
 end)
 
-local collectNote = rowLabel(collectCard, 232, "Fruit and eggs are detected by object name.")
+local collectNote = rowLabel(collectCard, 312, "Fruit and eggs are detected by object name.")
 collectNote.TextColor3 = Theme.Muted
 collectNote.TextSize = 12
 
@@ -865,9 +901,15 @@ eventNote.TextSize = 12
 
 task.spawn(function()
 	while screenGui.Parent do
+		local root = getRoot()
+		local nearest = findTarget("tree")
+		local studs = 0
+		if root and nearest then
+			studs = math.floor((nearest.Position - root.Position).Magnitude)
+		end
 		statsLabel.Text = "● " .. tostring(#findObjects("tree")) .. " trees  •  "
 			.. tostring(#findObjects("fruit")) .. " fruits  •  "
-			.. tostring(#findObjects("egg")) .. " eggs"
+			.. tostring(studs) .. " studs"
 		task.wait(3)
 	end
 end)
