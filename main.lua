@@ -18,17 +18,17 @@
 
 local Config = {
 	LoaderName = "Lzu-hub",
-	Subtitle = "Script Hub",
+	Subtitle = "Free Script Loader",
 	DiscordLink = "https://discord.gg/example",
 	ToggleKey = Enum.KeyCode.RightShift,
-	AccentColor = Color3.fromRGB(255, 140, 0),
+	AccentColor = Color3.fromRGB(124, 92, 255),
 	-- Raw URL of this loader itself, used by the Auto Execute setting.
 	LoaderUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/main.lua",
 
 	-- "What's New" popup shown when the loader opens.
 	ShowWhatsNew = true,
 	WhatsNew = {
-		"New game: Chop Tree and Grow an Egg with Auto Chop, Auto Collect Eggs, and ESP.",
+		"New home menu: press CHOOSE GAME to pick a game before executing.",
 		"Current-game detection, matching cards are highlighted.",
 		"Auto Execute toggle to reload the loader on teleport.",
 	},
@@ -43,6 +43,7 @@ local Config = {
 
 	-- Game list. Set ScriptUrl to the raw URL of your own script (.lua).
 	-- PlaceIds (optional): this game's PlaceIds, for current-game detection.
+	-- Icon (optional): rbxassetid://... image shown on the game row.
 	Games = {
 		{
 			Name = "Chop Tree and Grow an Egg",
@@ -50,6 +51,7 @@ local Config = {
 			ScriptUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua",
 			Premium = false,
 			PlaceIds = {},
+			Icon = "",
 		},
 		{
 			Name = "Example Game 2",
@@ -221,13 +223,15 @@ local function toast(title, message, isError)
 	end)
 end
 
+local keyOverlay = nil
+
 -- ============================== WINDOW ==============================
 
 local window = create("Frame", {
 	Name = "Window",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(0, 560, 0, 400),
+	Size = UDim2.new(0, 600, 0, 430),
 	BackgroundColor3 = Theme.Background,
 	BorderSizePixel = 0,
 }, screenGui)
@@ -241,23 +245,55 @@ local header = create("Frame", {
 	BackgroundTransparency = 1,
 }, window)
 
+local backButton = create("TextButton", {
+	Name = "Back",
+	Position = UDim2.new(0, 12, 0, 14),
+	Size = UDim2.new(0, 30, 0, 30),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "<",
+	TextColor3 = Theme.Text,
+	TextSize = 18,
+	AutoButtonColor = false,
+	Visible = false,
+}, header)
+
+local headerLogo = create("Frame", {
+	Name = "Logo",
+	Position = UDim2.new(0, 46, 0, 13),
+	Size = UDim2.new(0, 32, 0, 32),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+}, header)
+addCorner(headerLogo, 9)
+addStroke(headerLogo, Theme.Accent, 0.3)
+
 create("TextLabel", {
-	Position = UDim2.new(0, 18, 0, 10),
-	Size = UDim2.new(1, -140, 0, 24),
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "LZ",
+	TextColor3 = Theme.Text,
+	TextSize = 14,
+}, headerLogo)
+
+create("TextLabel", {
+	Position = UDim2.new(0, 88, 0, 10),
+	Size = UDim2.new(1, -280, 0, 24),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBold,
 	Text = Config.LoaderName,
 	TextColor3 = Theme.Text,
-	TextSize = 20,
+	TextSize = 18,
 	TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
 
-create("TextLabel", {
-	Position = UDim2.new(0, 18, 0, 34),
-	Size = UDim2.new(1, -140, 0, 16),
+local headerSubtitle = create("TextLabel", {
+	Position = UDim2.new(0, 88, 0, 34),
+	Size = UDim2.new(1, -280, 0, 16),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.Gotham,
-	Text = Config.Subtitle .. "  •  Hello, " .. LocalPlayer.DisplayName,
+	Text = Config.Subtitle,
 	TextColor3 = Theme.Muted,
 	TextSize = 12,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -281,6 +317,30 @@ local function headerButton(text, xOffset)
 end
 
 local minimizeButton = headerButton("-", -54)
+
+local logoutButton = create("TextButton", {
+	Name = "Logout",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -94, 0, 14),
+	Size = UDim2.new(0, 66, 0, 32),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "Logout",
+	TextColor3 = Theme.Muted,
+	TextSize = 12,
+	AutoButtonColor = false,
+	Visible = Config.KeySystemEnabled,
+}, header)
+addCorner(logoutButton, 8)
+
+logoutButton.MouseButton1Click:Connect(function()
+	premiumUnlocked = Config.PremiumUnlocked
+	if keyOverlay then
+		keyOverlay.Visible = true
+	end
+	toast(Config.LoaderName, "Logged out.")
+end)
 local closeButton = headerButton("×", -14)
 
 local body = create("Frame", {
@@ -290,11 +350,35 @@ local body = create("Frame", {
 	BackgroundTransparency = 1,
 }, window)
 
+local homePage = create("Frame", {
+	Name = "HomePage",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+}, body)
+
+local gamesPage = create("Frame", {
+	Name = "GamesPage",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	Visible = false,
+}, body)
+
+local function showPage(page)
+	homePage.Visible = page == "home"
+	gamesPage.Visible = page == "games"
+	backButton.Visible = page == "games"
+	headerSubtitle.Text = page == "games" and "Choose a game" or Config.Subtitle
+end
+
+backButton.MouseButton1Click:Connect(function()
+	showPage("home")
+end)
+
 local minimized = false
 minimizeButton.MouseButton1Click:Connect(function()
 	minimized = not minimized
 	body.Visible = not minimized
-	window.Size = minimized and UDim2.new(0, 560, 0, 58) or UDim2.new(0, 560, 0, 400)
+	window.Size = minimized and UDim2.new(0, 600, 0, 58) or UDim2.new(0, 600, 0, 430)
 end)
 
 closeButton.MouseButton1Click:Connect(function()
@@ -358,7 +442,7 @@ local searchBox = create("TextBox", {
 	TextSize = 14,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	ClearTextOnFocus = false,
-}, body)
+}, gamesPage)
 addCorner(searchBox, 8)
 addStroke(searchBox)
 
@@ -379,11 +463,11 @@ local gameList = create("ScrollingFrame", {
 	ScrollBarImageColor3 = Theme.Accent,
 	CanvasSize = UDim2.new(0, 0, 0, 0),
 	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-}, body)
+}, gamesPage)
 
 local gridLayout = create("UIGridLayout", {
-	CellSize = UDim2.new(0.5, -6, 0, 104),
-	CellPadding = UDim2.new(0, 12, 0, 12),
+	CellSize = UDim2.new(1, 0, 0, 78),
+	CellPadding = UDim2.new(0, 0, 0, 10),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, gameList)
 
@@ -401,7 +485,9 @@ local function executeGame(gameEntry, button)
 	end
 
 	local originalText = button.Text
-	button.Text = "Loading..."
+	if originalText ~= "" and originalText ~= ">" then
+		button.Text = "Loading..."
+	end
 	button.Active = false
 
 	task.spawn(function()
@@ -435,34 +521,48 @@ local function createCard(gameEntry, index)
 	addCorner(card, 10)
 	local cardStroke = addStroke(card)
 
+	local iconBox = create("Frame", {
+		Position = UDim2.new(0, 12, 0, 13),
+		Size = UDim2.new(0, 52, 0, 52),
+		BackgroundColor3 = Theme.Panel,
+		BorderSizePixel = 0,
+	}, card)
+	addCorner(iconBox, 10)
+	addStroke(iconBox, Theme.Accent, 0.45)
+
+	if gameEntry.Icon and gameEntry.Icon ~= "" then
+		create("ImageLabel", {
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundTransparency = 1,
+			Image = gameEntry.Icon,
+			ScaleType = Enum.ScaleType.Crop,
+		}, iconBox)
+	else
+		create("TextLabel", {
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			Text = string.upper(string.sub(gameEntry.Name, 1, 1)),
+			TextColor3 = Theme.Accent,
+			TextSize = 24,
+		}, iconBox)
+	end
+
 	create("TextLabel", {
-		Position = UDim2.new(0, 12, 0, 10),
-		Size = UDim2.new(1, -92, 0, 20),
+		Position = UDim2.new(0, 78, 0, 11),
+		Size = UDim2.new(1, -310, 0, 22),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		Text = gameEntry.Name,
 		TextColor3 = Theme.Text,
-		TextSize = 15,
+		TextSize = 16,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, card)
 
-	local badge = create("TextLabel", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 10),
-		Size = UDim2.new(0, 68, 0, 20),
-		BackgroundColor3 = gameEntry.Premium and Theme.Accent or Theme.Panel,
-		BorderSizePixel = 0,
-		Font = Enum.Font.GothamBold,
-		Text = gameEntry.Premium and "PREMIUM" or "FREE",
-		TextColor3 = gameEntry.Premium and Color3.fromRGB(20, 20, 20) or Theme.Muted,
-		TextSize = 10,
-	}, card)
-	addCorner(badge, 6)
-
 	create("TextLabel", {
-		Position = UDim2.new(0, 12, 0, 34),
-		Size = UDim2.new(1, -24, 0, 30),
+		Position = UDim2.new(0, 78, 0, 36),
+		Size = UDim2.new(1, -310, 0, 32),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
 		Text = gameEntry.Description or "",
@@ -473,29 +573,97 @@ local function createCard(gameEntry, index)
 		TextYAlignment = Enum.TextYAlignment.Top,
 	}, card)
 
-	local executeButton = create("TextButton", {
-		Position = UDim2.new(0, 12, 1, -38),
-		Size = UDim2.new(1, -24, 0, 28),
-		BackgroundColor3 = Theme.Accent,
+	local badge = create("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -48, 0, 11),
+		Size = UDim2.new(0, 72, 0, 20),
+		BackgroundColor3 = gameEntry.Premium and Theme.Accent or Theme.Panel,
 		BorderSizePixel = 0,
 		Font = Enum.Font.GothamBold,
-		Text = "Execute",
-		TextColor3 = Color3.fromRGB(20, 20, 20),
-		TextSize = 13,
+		Text = gameEntry.Premium and "PREMIUM" or "FREE",
+		TextColor3 = gameEntry.Premium and Color3.fromRGB(255, 255, 255) or Theme.Muted,
+		TextSize = 10,
+	}, card)
+	addCorner(badge, 6)
+
+	local autoExecuteGameOn = false
+	local autoPill = create("TextButton", {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -48, 1, -11),
+		Size = UDim2.new(0, 168, 0, 26),
+		BackgroundColor3 = Theme.Panel,
+		BorderSizePixel = 0,
+		Font = Enum.Font.GothamBold,
+		Text = "Auto Execute: OFF",
+		TextColor3 = Theme.Muted,
+		TextSize = 11,
 		AutoButtonColor = false,
 	}, card)
-	addCorner(executeButton, 7)
+	addCorner(autoPill, 8)
 
-	executeButton.MouseEnter:Connect(function()
-		executeButton.BackgroundColor3 = Theme.CardHover
-		executeButton.TextColor3 = Theme.Text
+	autoPill.MouseButton1Click:Connect(function()
+		if not autoExecuteGameOn and (not gameEntry.ScriptUrl or gameEntry.ScriptUrl == "") then
+			toast("Empty URL", "Set ScriptUrl for " .. gameEntry.Name .. " in CONFIG.", true)
+			return
+		end
+		autoExecuteGameOn = not autoExecuteGameOn
+		if autoExecuteGameOn then
+			local snippet = 'loadstring(game:HttpGet("' .. gameEntry.ScriptUrl .. '"))()'
+			local wrote = false
+			if typeof(writefile) == "function" then
+				wrote = pcall(writefile, "autoexec/lzu_hub_game.lua", snippet)
+					or pcall(writefile, "lzu_hub_game_autoexec.lua", snippet)
+			end
+			local queue = nil
+			if typeof(queue_on_teleport) == "function" then
+				queue = queue_on_teleport
+			elseif typeof(syn) == "table" and typeof(syn.queue_on_teleport) == "function" then
+				queue = syn.queue_on_teleport
+			end
+			if queue then
+				pcall(queue, snippet)
+			end
+			if not wrote and not queue then
+				autoExecuteGameOn = false
+				toast("Auto Execute", "This executor does not support writefile/queue_on_teleport.", true)
+			else
+				toast("Auto Execute", gameEntry.Name .. " will auto execute on teleport.")
+			end
+		else
+			if typeof(delfile) == "function" then
+				pcall(delfile, "autoexec/lzu_hub_game.lua")
+				pcall(delfile, "lzu_hub_game_autoexec.lua")
+			end
+			toast("Auto Execute", gameEntry.Name .. " auto execute off.")
+		end
+		autoPill.Text = "Auto Execute: " .. (autoExecuteGameOn and "ON" or "OFF")
+		autoPill.BackgroundColor3 = autoExecuteGameOn and Theme.Accent or Theme.Panel
+		autoPill.TextColor3 = autoExecuteGameOn and Color3.fromRGB(255, 255, 255) or Theme.Muted
 	end)
-	executeButton.MouseLeave:Connect(function()
-		executeButton.BackgroundColor3 = Theme.Accent
-		executeButton.TextColor3 = Color3.fromRGB(20, 20, 20)
+
+	local chevron = create("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.new(0, 30, 0, 48),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		Text = ">",
+		TextColor3 = Theme.Muted,
+		TextSize = 20,
+		AutoButtonColor = false,
+	}, card)
+	chevron.MouseButton1Click:Connect(function()
+		executeGame(gameEntry, chevron)
 	end)
-	executeButton.MouseButton1Click:Connect(function()
-		executeGame(gameEntry, executeButton)
+
+	local rowButton = create("TextButton", {
+		Size = UDim2.new(0.55, 0, 1, 0),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+	}, card)
+	rowButton.MouseButton1Click:Connect(function()
+		executeGame(gameEntry, rowButton)
 	end)
 
 	cards[#cards + 1] = {
@@ -531,7 +699,7 @@ local discordButton = create("TextButton", {
 	TextColor3 = Theme.Text,
 	TextSize = 13,
 	AutoButtonColor = false,
-}, body)
+}, gamesPage)
 addCorner(discordButton, 8)
 addStroke(discordButton)
 
@@ -554,7 +722,110 @@ create("TextLabel", {
 	TextColor3 = Theme.Muted,
 	TextSize = 12,
 	TextXAlignment = Enum.TextXAlignment.Right,
-}, body)
+}, gamesPage)
+
+-- ============================== HOME MENU ==============================
+
+local homeLogo = create("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 34),
+	Size = UDim2.new(0, 78, 0, 78),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+}, homePage)
+addCorner(homeLogo, 18)
+addStroke(homeLogo, Theme.Accent, 0.25)
+
+create("TextLabel", {
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "LZ",
+	TextColor3 = Theme.Text,
+	TextSize = 30,
+}, homeLogo)
+
+create("TextLabel", {
+	Position = UDim2.new(0, 20, 0, 124),
+	Size = UDim2.new(1, -40, 0, 28),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = Config.LoaderName .. " Free Script",
+	TextColor3 = Theme.Text,
+	TextSize = 22,
+}, homePage)
+
+local homeGameLabel = create("TextLabel", {
+	Position = UDim2.new(0, 20, 0, 154),
+	Size = UDim2.new(1, -40, 0, 18),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	Text = "In game: detecting...",
+	TextColor3 = Theme.Muted,
+	TextSize = 13,
+	TextTruncate = Enum.TextTruncate.AtEnd,
+}, homePage)
+
+local chooseGameButton = create("TextButton", {
+	Name = "ChooseGame",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 196),
+	Size = UDim2.new(0, 440, 0, 54),
+	BackgroundColor3 = Theme.Accent,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "CHOOSE GAME",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	AutoButtonColor = false,
+}, homePage)
+addCorner(chooseGameButton, 12)
+
+chooseGameButton.MouseButton1Click:Connect(function()
+	showPage("games")
+end)
+
+create("TextLabel", {
+	Position = UDim2.new(0, 20, 0, 262),
+	Size = UDim2.new(1, -40, 0, 18),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	Text = Config.KeySystemEnabled and "Key required to access scripts"
+		or "Free access  •  No key required",
+	TextColor3 = Theme.Muted,
+	TextSize = 12,
+}, homePage)
+
+local homeHelpButton = create("TextButton", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 290),
+	Size = UDim2.new(0, 440, 0, 22),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	Text = "Need help? " .. Config.DiscordLink .. " — click to copy",
+	TextColor3 = Theme.Accent,
+	TextSize = 12,
+	AutoButtonColor = false,
+}, homePage)
+
+homeHelpButton.MouseButton1Click:Connect(function()
+	if typeof(setclipboard) == "function" then
+		setclipboard(Config.DiscordLink)
+		toast("Discord", "Discord link copied to clipboard.")
+	else
+		toast("Discord", Config.DiscordLink)
+	end
+end)
+
+create("TextLabel", {
+	Position = UDim2.new(0, 20, 0, 322),
+	Size = UDim2.new(1, -40, 0, 18),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	Text = tostring(#Config.Games) .. " scripts available  |  Toggle UI: " .. Config.ToggleKey.Name,
+	TextColor3 = Theme.Muted,
+	TextSize = 12,
+}, homePage)
 
 -- ============================== KEY GATE ==============================
 
@@ -567,6 +838,7 @@ if Config.KeySystemEnabled then
 		ZIndex = 10,
 	}, window)
 	addCorner(overlay, 12)
+	keyOverlay = overlay
 
 	create("TextLabel", {
 		Position = UDim2.new(0, 0, 0, 92),
@@ -628,7 +900,7 @@ if Config.KeySystemEnabled then
 		for _, validKey in ipairs(Config.ValidKeys) do
 			if entered == validKey then
 				premiumUnlocked = true
-				overlay:Destroy()
+				overlay.Visible = false
 				toast("Valid key", "Welcome to " .. Config.LoaderName .. ".")
 				return
 			end
@@ -648,6 +920,7 @@ do
 		currentGameName = info.Name
 	end
 end
+homeGameLabel.Text = "In game: " .. currentGameName
 
 -- Highlight cards whose PlaceIds match the current game.
 for _, card in ipairs(cards) do
@@ -753,7 +1026,7 @@ local settingsButton = create("TextButton", {
 	TextColor3 = Theme.Text,
 	TextSize = 13,
 	AutoButtonColor = false,
-}, body)
+}, gamesPage)
 addCorner(settingsButton, 8)
 addStroke(settingsButton)
 
