@@ -1,6 +1,6 @@
 --[[
-    Lzu-hub | Chop Tree and Grow an Egg
-    Original feature script written for Lzu-hub.
+    Lzy hub | Chop Tree and Grow an Egg
+    Original feature script written for Lzy hub.
 
     UI layout: sidebar tabs (Chop Tree / Collect Fruit / Player / Event),
     section cards, toggle switches, dropdowns, and value inputs.
@@ -272,7 +272,7 @@ local guiParent = getGuiParent()
 -- Remove any older version of this UI, wherever a previous run parented it.
 for _, parent in ipairs({ guiParent, LocalPlayer:FindFirstChildOfClass("PlayerGui") }) do
 	if parent then
-		local oldGui = parent:FindFirstChild("LzuChopTree")
+		local oldGui = parent:FindFirstChild("LzyHubUI")
 		if oldGui then
 			oldGui:Destroy()
 		end
@@ -280,14 +280,14 @@ for _, parent in ipairs({ guiParent, LocalPlayer:FindFirstChildOfClass("PlayerGu
 end
 pcall(function()
 	local coreGui = game:GetService("CoreGui")
-	local oldGui = coreGui:FindFirstChild("LzuChopTree")
+	local oldGui = coreGui:FindFirstChild("LzyHubUI")
 	if oldGui then
 		oldGui:Destroy()
 	end
 end)
 
 local screenGui = create("ScreenGui", {
-	Name = "LzuChopTree",
+	Name = "LzyHubUI",
 	ResetOnSpawn = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, guiParent)
@@ -343,7 +343,7 @@ create("TextLabel", {
 	Size = UDim2.new(0, 300, 0, 22),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBold,
-	Text = "Lzu-hub",
+	Text = "Lzy hub",
 	TextColor3 = Theme.Text,
 	TextSize = 17,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -623,7 +623,7 @@ create("TextLabel", {
 	Size = UDim2.new(0, 400, 0, 16),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.Gotham,
-	Text = "Lzu-hub  •  Toggle UI: RightControl",
+	Text = "Lzy hub  •  Toggle UI: RightControl",
 	TextColor3 = Theme.Muted,
 	TextSize = 11,
 	TextXAlignment = Enum.TextXAlignment.Right,
