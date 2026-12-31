@@ -1,28 +1,16 @@
-# Lzy Hub — Loader
+# Lzy Hub — Chop Tree and Grow an Egg
 
-Loader dengan tampilan dark + accent ungu: Home, pilih game (list pakai icon
-game), halaman VIP, slide transition antar halaman, toast, window bisa digeser,
-auto scale, dan `RightShift` buat sembunyiin / tampilin lagi.
+Versi ini cuma pakai satu sumber script:
 
-**Tanpa key system dan tanpa link Discord.** Semua script langsung bisa
-dijalanin, gak ada halaman key / getkey.
+https://pastefy.app/i75PqdR9/raw
 
-Fitur:
+Tidak ada loader daftar-game dan tidak ada script game lain. `main.lua`
+langsung download lalu menjalankan script Chop Tree and Grow an Egg dari
+Pastefy tersebut, dengan retry download sampai 3 kali dan notifikasi kalau
+download / load / runtime-nya error.
 
-- Deteksi game yang lagi dimainin (baris game aktif naik ke atas + tanda GAME INI).
-- Search script di halaman pilih game.
-- Tombol `RUN` di tiap baris buat jalanin script (download → loadstring → execute).
-- Tombol `AUTO 24J` di tiap baris: Auto Execute 24 jam lewat autoexec +
-  queue_on_teleport, plus banner countdown / `STOP` di Home.
-- Script yang butuh `SCRIPT_KEY` di-set `KEYLESS` lewat `getgenv()` sebelum dijalanin.
-- Halaman VIP tetap ada dan kebuka (gak dikunci key lagi).
-
-Isi daftar script: Chop Tree and Grow an Egg, Lzy Hub Script (dari repo
-`Lzu-hub`), Eleons, Anime Pixel Legend, Steal with Spider Arms, Throw Food For
-Animals, Violent District, Break and Steal, Anime Dice, Capybara VS Plant,
-Steal an Egg, Grow a Chicken Fighter, Anime Expedition, Iron Souls,
-Anime Card Farm, Roblox Anti AFK, Tap Heroes: PS99, Haze Seas,
-Build a Ring Farm, Evomon, dan Evomon Gold V4 (VIP).
+Fitur script-nya mengikuti script sumber, termasuk Auto Chop, ESP, dan
+travel antar-area.
 
 ## How to run
 
@@ -30,6 +18,10 @@ Build a Ring Farm, Evomon, dan Evomon Gold V4 (VIP).
 loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/main.lua"))()
 ```
 
-Kalau raw GitHub lemot, ganti `raw.githubusercontent.com/...` jadi
-`cdn.jsdelivr.net/gh/muhawalrajab-glitch/loader.@main/main.lua` (bentuk URL
-jsDelivr-nya: `https://cdn.jsdelivr.net/gh/muhawalrajab-glitch/loader.@main/main.lua`).
+Kalau raw GitHub lemot, pakai jsDelivr:
+
+```lua
+loadstring(game:HttpGet("https://cdn.jsdelivr.net/gh/muhawalrajab-glitch/loader.@main/main.lua"))()
+```
+
+`games/chop-tree.lua` isinya sama dengan `main.lua`.
