@@ -451,7 +451,7 @@ local I = (function()
             Position = UDim2.new(0, 48, 0, 6),
             BackgroundTransparency = 1,
             Font = d,
-            Text = "Nasi Rendang - nrlscript.com",
+            Text = "Lzy hub",
             TextColor3 = E.Text,
             TextSize = 14,
             TextXAlignment = Enum.TextXAlignment.Left,
@@ -465,7 +465,7 @@ local I = (function()
             Position = UDim2.new(0, 48, 0, 20),
             BackgroundTransparency = 1,
             Font = K,
-            Text = "Steal an Egg",
+            Text = "Chop Tree and Grow an Egg",
             TextColor3 = E.SubText,
             TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
@@ -4118,7 +4118,7 @@ local G = (function()
             local I = E.Event.Read()
             local G = type(M.getLanguage) == "function" and M.getLanguage() or "EN"
             local p = E.Event.Format(I, G)
-            p.Odds = E.Event.Text("oddsTitle(", G) .. ("): " .. p.Odds:gsub("\n", "  •  "))
+            p.Odds = (E.Event.Text("oddsTitle(", G) or "") .. ("): " .. tostring(p.Odds or ""):gsub("\n", "  •  "))
             for M, S in pairs(E.Event.Rows) do
                 if S.Parent then
                     S:SetAttribute("CTGE_LocalizedText", true)
@@ -4128,14 +4128,17 @@ local G = (function()
             end
             if E.Santa.Info.Parent then
                 E.Santa.Info:SetAttribute("CTGE_LocalizedText", true)
-                E.Santa.Info.Text = E.Santa.Status()
+                E.Santa.Info.Text = tostring(E.Santa.Status() or "")
             end
         end
-        E.Event.Update()
+        local _lzy_event_ok, _lzy_event_err = pcall(E.Event.Update)
+        if not _lzy_event_ok then
+            warn("[Lzy hub] Event update gagal: " .. tostring(_lzy_event_err))
+        end
         Vp(M.LanguageChanged, function()
             task.defer(function()
                 if k and M.isAlive() then
-                    E.Event.Update()
+                    pcall(E.Event.Update)
                 end
             end)
         end)
@@ -6124,7 +6127,7 @@ local G = (function()
         zl(1, Ml)
         local Nl = M.Window:FindFirstChild("BrandTitle", true)
         if Nl then
-            Nl.Text = "Nasi Rendang - nrlscript.com"
+            Nl.Text = "Lzy hub"
         end
         local Vl = M.Window:FindFirstChild("BrandSubtitle", true)
         if Vl then
