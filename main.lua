@@ -52,12 +52,7 @@ local function keyIsValid(key, stamp)
 	return false
 end
 
-local existingKey, existingStamp = savedKey()
-if keyIsValid(existingKey, existingStamp) then
-	currentTier = existingKey == KEY and "Lifetime" or "10 Hour"
-	runScript()
-	return
-end
+-- Key is asked on every execute, even if a key was saved before.
 
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
