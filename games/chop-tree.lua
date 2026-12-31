@@ -871,14 +871,51 @@ local collectCard = sectionCard(collectPage, 364)
 local collectorLabel = rowLabel(collectCard, 52, "Collector: OFF")
 collectorLabel.TextColor3 = Theme.Muted
 
+local function flyBackTo(homePosition)
+	local root = getRoot()
+	if not root or not homePosition then
+		return
+	end
+	local start = root.Position
+	local distance = (homePosition - start).Magnitude
+	if distance < 4 then
+		return
+	end
+	local duration = math.clamp(distance / 70, 0.6, 6)
+	local wasAnchored = root.Anchored
+	root.Anchored = true
+	local started = os.clock()
+	while true do
+		local alpha = math.clamp((os.clock() - started) / duration, 0, 1)
+		local arc = math.sin(alpha * math.pi) * 10
+		local position = start:Lerp(homePosition, alpha) + Vector3.new(0, arc, 0)
+		root.CFrame = CFrame.new(position, homePosition)
+		if alpha >= 1 then
+			break
+		end
+		task.wait()
+	end
+	root.CFrame = CFrame.new(homePosition)
+	root.Anchored = wasAnchored
+end
+
 local function collectLoop(stateKey, keyword, label)
 	task.spawn(function()
 		while State[stateKey] do
 			local target = findTarget(keyword, keyword == "fruit" and State.Mutation ~= "All" and State.Mutation ~= "None" and string.lower(State.Mutation) or nil)
 			if target then
 				collectorLabel.Text = "Collector: " .. target.Instance.Name
+				local root = getRoot()
+				local homePosition = root and root.Position or nil
 				moveNear(target.Position, 1)
-				touchObject(target)
+				for _ = 1, 6 do
+					touchObject(target)
+					task.wait(0.1)
+				end
+				if keyword == "fruit" and homePosition then
+					collectorLabel.Text = "Collector: flying back"
+					flyBackTo(homePosition)
+				end
 			else
 				collectorLabel.Text = "Collector: no " .. keyword .. " found"
 			end
