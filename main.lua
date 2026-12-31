@@ -28,7 +28,7 @@ local Config = {
 	-- Popup "What's New" saat loader dibuka.
 	ShowWhatsNew = true,
 	WhatsNew = {
-		"Popup What's New dan halaman Settings ditambahkan.",
+		"Game baru: Tebang Pohon untuk Telur (URL script menyusul).",
 		"Deteksi game yang sedang dimainkan, kartu yang cocok ditandai.",
 		"Toggle Auto Execute untuk memuat ulang loader saat teleport.",
 	},
@@ -45,10 +45,11 @@ local Config = {
 	-- PlaceIds (opsional): daftar PlaceId game ini, untuk deteksi game saat ini.
 	Games = {
 		{
-			Name = "Contoh Game 1",
-			Description = "Deskripsi singkat game / script ini.",
+			Name = "Tebang Pohon untuk Telur",
+			Description = "Tebang pohon dan besarkan telurmu. URL script menyusul.",
 			ScriptUrl = "",
 			Premium = false,
+			PlaceIds = {},
 		},
 		{
 			Name = "Contoh Game 2",
