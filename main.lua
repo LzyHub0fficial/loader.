@@ -28,7 +28,7 @@ local Config = {
 	-- "What's New" popup shown when the loader opens.
 	ShowWhatsNew = true,
 	WhatsNew = {
-		"New home menu: press CHOOSE GAME to pick a game before executing.",
+		"Chop Tree script redesigned: sidebar tabs and Auto Collect Fruit.",
 		"Current-game detection, matching cards are highlighted.",
 		"Auto Execute toggle to reload the loader on teleport.",
 	},
@@ -47,7 +47,7 @@ local Config = {
 	Games = {
 		{
 			Name = "Chop Tree and Grow an Egg",
-			Description = "Auto Chop, Auto Collect Eggs, ESP, speed and jump controls.",
+			Description = "Auto Chop, Auto Collect Fruit and Eggs, ESP, speed controls.",
 			ScriptUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/games/chop-tree.lua",
 			Premium = false,
 			PlaceIds = {},
