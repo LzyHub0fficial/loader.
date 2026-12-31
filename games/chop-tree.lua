@@ -5138,7 +5138,14 @@ local G = (function()
                 return 
             end
             if E.AutoChop and not J then
-                return 
+                -- Refresh Feed/Take/Place pause state even when the
+                -- collector loop is not running to call ShouldPause.
+                if E.AutoFeed or E.AutoTakeEgg or E.AutoPlaceEggs then
+                    pcall(S.ShouldPause)
+                end
+                if not J then
+                    return 
+                end
             end
             local G, p, u = mp()
             if not G then
