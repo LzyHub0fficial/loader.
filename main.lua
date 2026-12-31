@@ -18,6 +18,9 @@ local Config = {
 	ToggleKey = Enum.KeyCode.RightShift,
 	Accent = Color3.fromRGB(124, 92, 255),
 	LoaderUrl = "https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/main.lua",
+	-- Discord get-key link. Leave empty until your own get-key place is ready,
+	-- then paste your invite here, e.g. "https://discord.gg/yourinvite".
+	DiscordLink = "",
 	ShowWhatsNew = true,
 	WhatsNew = {
 		"Complete loader: key gate, home menu, and game list.",
@@ -584,7 +587,8 @@ stroke(keyInput)
 local keyStatus = label(keyPage, "", UDim2.new(1, -48, 0, 22), UDim2.new(0, 24, 0, 168), 12, false, Theme.Error, Enum.TextXAlignment.Center)
 local checkKeyButton = button(keyPage, "Check Key", UDim2.new(1, -48, 0, 48), UDim2.new(0, 24, 0, 198), Theme.Accent, 15)
 local getKeyButton = button(keyPage, "Get Key (10 Hours)", UDim2.new(1, -48, 0, 44), UDim2.new(0, 24, 0, 256), Theme.Card, 14)
-label(keyPage, "Lifetime key unlocks the Lifetime badge.\nGet Key gives a 10 Hour key.", UDim2.new(1, -48, 0, 44), UDim2.new(0, 24, 0, 316), 12, false, Theme.Muted, Enum.TextXAlignment.Center)
+local discordButton = button(keyPage, "Get Key via Discord", UDim2.new(1, -48, 0, 44), UDim2.new(0, 24, 0, 308), Theme.Card, 14)
+label(keyPage, "Lifetime key unlocks the Lifetime badge.\nGet Key gives a 10 Hour key.", UDim2.new(1, -48, 0, 44), UDim2.new(0, 24, 0, 364), 12, false, Theme.Muted, Enum.TextXAlignment.Center)
 
 local function unlock(tier)
 	state.tier = tier
@@ -613,6 +617,21 @@ getKeyButton.MouseButton1Click:Connect(function()
 	end
 	keyStatus.TextColor3 = Theme.Muted
 	keyStatus.Text = "10 Hour key filled in. Press Check Key."
+end)
+discordButton.MouseButton1Click:Connect(function()
+	if Config.DiscordLink == "" then
+		keyStatus.TextColor3 = Theme.Muted
+		keyStatus.Text = "Discord get key is not set up yet."
+		toast("Lzy Hub", "Discord get key is not set up yet.")
+		return
+	end
+	if typeof(setclipboard) == "function" then
+		pcall(setclipboard, Config.DiscordLink)
+		toast("Lzy Hub", "Discord link copied. Paste it in your browser.")
+	else
+		keyStatus.TextColor3 = Theme.Muted
+		keyStatus.Text = Config.DiscordLink
+	end
 end)
 checkKeyButton.MouseButton1Click:Connect(function()
 	local entered = string.gsub(keyInput.Text, "%s+", "")

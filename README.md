@@ -15,6 +15,10 @@ Scripts included:
 Keys: `Lzy-1945` (Lifetime) and `TEST123` (10 Hour, via Get Key).
 These are local checks only; use a server/API for a real paid product.
 
+The **Get Key via Discord** button is a placeholder: `DiscordLink` in the
+CONFIG section of `main.lua` is intentionally empty until the owner's own
+Discord get-key place is ready. Paste the invite link there to enable it.
+
 ## How to run
 
 ```lua
