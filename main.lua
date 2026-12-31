@@ -1,11 +1,17 @@
 -- Lzy hub loader with key system
 local KEY = "Lzy-1945" -- lifetime key
-local TIMED_KEY = "Lzy-Free" -- get-key, valid for 24 hours after first use
-local TIMED_KEY_SECONDS = 24 * 60 * 60
+local TIMED_KEY = "TEST123" -- get-key, valid for 10 hours after first use
+local TIMED_KEY_SECONDS = 10 * 60 * 60
 local KEY_FILE = "lzyhub_key.txt"
 local SCRIPT_URL = "https://raw.githubusercontent.com/muhawalrajab-glitch/Lzu-hub/main/lzyhub.txt"
 
+local currentTier = "Free"
 local function runScript()
+	if typeof(getgenv) == "function" then
+		pcall(function()
+			getgenv().LZY_KEY_TIER = currentTier
+		end)
+	end
 	local ok, source = pcall(function()
 		return game:HttpGet(SCRIPT_URL)
 	end)
@@ -48,6 +54,7 @@ end
 
 local existingKey, existingStamp = savedKey()
 if keyIsValid(existingKey, existingStamp) then
+	currentTier = existingKey == KEY and "Lifetime" or "10 Hour"
 	runScript()
 	return
 end
@@ -179,7 +186,7 @@ local getKey = Instance.new("TextButton")
 getKey.Size = UDim2.new(1, -48, 0, 42)
 getKey.Position = UDim2.new(0, 24, 0, 272)
 getKey.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
-getKey.Text = "Get Key (24 Hours)"
+getKey.Text = "Get Key (10 Hours)"
 getKey.TextColor3 = Color3.fromRGB(255, 255, 255)
 getKey.Font = Enum.Font.GothamBold
 getKey.TextSize = 14
@@ -199,10 +206,11 @@ check.MouseButton1Click:Connect(function()
 	local entered = string.gsub(input.Text, "%s+", "")
 	if entered == KEY or entered == TIMED_KEY then
 		status.TextColor3 = Color3.fromRGB(80, 220, 140)
-		status.Text = entered == KEY and "Lifetime key accepted. Loading..." or "24-hour key accepted. Loading..."
+		status.Text = entered == KEY and "Lifetime key accepted. Loading..." or "10 Hour key accepted. Loading..."
 		if typeof(writefile) == "function" then
 			pcall(writefile, KEY_FILE, entered .. "|" .. tostring(os.time()))
 		end
+		currentTier = entered == KEY and "Lifetime" or "10 Hour"
 		task.wait(0.4)
 		gui:Destroy()
 		runScript()

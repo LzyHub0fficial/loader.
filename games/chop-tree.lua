@@ -636,7 +636,7 @@ create("TextLabel", {
 	Size = UDim2.new(1, -52, 0, 14),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBold,
-	Text = "Free",
+	Text = (typeof(getgenv) == "function" and getgenv().LZY_KEY_TIER) or "Free",
 	TextColor3 = Theme.Accent,
 	TextSize = 11,
 	TextXAlignment = Enum.TextXAlignment.Left,
