@@ -1,27 +1,30 @@
-# Lzy Hub — Chop Tree and Grow an Egg
+# Lzy hub — Chop Tree and Grow an Egg
 
-Versi ini cuma pakai satu sumber script:
+Script Chop Tree and Grow an Egg untuk Roblox. Kode script-nya langsung ada di `main.lua`, jadi pas dijalankan nggak download dari Pastefy lagi.
 
-https://pastefy.app/i75PqdR9/raw
+## Cara pakai
 
-Tidak ada loader daftar-game dan tidak ada script game lain. `main.lua`
-langsung download lalu menjalankan script Chop Tree and Grow an Egg dari
-Pastefy tersebut, dengan retry download sampai 3 kali dan notifikasi kalau
-download / load / runtime-nya error.
-
-Fitur script-nya mengikuti script sumber, termasuk Auto Chop, ESP, dan
-travel antar-area.
-
-## How to run
+Tutup UI lama / rejoin dulu, terus jalanin oneline versi stabil ini:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./refs/heads/main/main.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./4d9550f445083f49f5dbff430dd49c7ab489bcde/main.lua"))()
 ```
 
-Kalau raw GitHub lemot, pakai jsDelivr:
+Versi ini yang sudah terkonfirmasi work semuanya di Roblox pada 31 Desember 2026, termasuk tab yang lengkap dan Auto Feed.
 
-```lua
-loadstring(game:HttpGet("https://cdn.jsdelivr.net/gh/muhawalrajab-glitch/loader.@main/main.lua"))()
-```
+## Tab
 
-`games/chop-tree.lua` isinya sama dengan `main.lua`.
+- Chop Tree
+- Event
+- Eggs & Pets — Auto Take Egg, Auto Place Eggs, Auto Hatch, Auto Equip Best, Auto Move Pets, Auto Sell
+- Upgrades
+- Inventory
+- Shop and Rewards
+- Visual / ESP
+- Performance
+- Settings
+
+## Catatan
+
+- Buat ngetes Auto Feed, set **Feed at** ke `1` dulu biar langsung jalan pas ada 1 buah secured.
+- Kalau ada fitur yang error pas dinyalain, catat nama fiturnya dan screenshot error-nya buat dibenerin.
