@@ -15252,4 +15252,6 @@ local _d={
 local _s=table.concat(_d)
 local _o={}
 for i=1,#_s,2 do _o[#_o+1]=string.char(bit32.bxor(tonumber(_s:sub(i,i+1),16),90)) end
-loadstring(table.concat(_o))()
+local _f,_e=loadstring(table.concat(_o),"=LzyEgg")
+if not _f then error("LzyEgg compile gagal: "..tostring(_e)) end
+_f()
