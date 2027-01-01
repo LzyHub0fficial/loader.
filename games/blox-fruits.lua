@@ -5807,7 +5807,7 @@ local VirtualUser = game:GetService("VirtualUser")
 local LocalPlayer = Players.LocalPlayer
 
 local Flags = {
-    AutoFarm = false, FarmDistance = 8, WalkSpeed = 16, JumpPower = 50,
+    AutoFarm = false, KillAura = true, FarmDistance = 8, WalkSpeed = 16, JumpPower = 50,
     NoClip = false, Fly = false, FlySpeed = 60, AntiAFK = false,
 }
 
@@ -5842,28 +5842,117 @@ local function EquipTool()
     if tool then hum:EquipTool(tool) end
 end
 
-local function NearestEnemy()
+_G.LzyQuestStatus = "Quest: -"
+local function PlayerLevel()
+    local data = LocalPlayer:FindFirstChild("Data")
+    local level = data and data:FindFirstChild("Level")
+    return level and level.Value or 1
+end
+local function CurrentQuest()
+    local level = PlayerLevel()
+    local bestName, bestIndex, bestEntry = nil, nil, nil
+    for questName, entries in pairs(Quests) do
+        for index, entry in ipairs(entries) do
+            if entry.LevelReq and entry.LevelReq <= level then
+                if not bestEntry or entry.LevelReq > bestEntry.LevelReq then
+                    bestName, bestIndex, bestEntry = questName, index, entry
+                end
+            end
+        end
+    end
+    return bestName, bestIndex, bestEntry
+end
+local function QuestMobName(entry)
+    if entry and entry.Task then
+        for mobName in pairs(entry.Task) do return mobName end
+    end
+    return entry and entry.Name
+end
+local function HasActiveQuest()
+    local gui = LocalPlayer:FindFirstChild("PlayerGui")
+    local main = gui and gui:FindFirstChild("Main")
+    local quest = main and main:FindFirstChild("Quest")
+    return quest and quest.Visible == true
+end
+local function TakeQuest()
+    local questName, questIndex, entry = CurrentQuest()
+    if not questName then return false end
+    _G.LzyQuestStatus = "Quest: " .. tostring(QuestMobName(entry) or questName)
+    local root = Root()
+    local npcName = GuideModule.Data.NPCs[questName]
+    local npcs = workspace:FindFirstChild("NPCs")
+    local npc = npcs and npcName and npcs:FindFirstChild(npcName)
+    local npcRoot = npc and (npc:FindFirstChild("HumanoidRootPart") or npc:FindFirstChildWhichIsA("BasePart", true))
+    if root and npcRoot then
+        root.CFrame = npcRoot.CFrame * CFrame.new(0, 3, 3)
+        task.wait(0.35)
+    end
+    local remote = CommF()
+    if remote then
+        pcall(function() remote:InvokeServer("StartQuest", questName, questIndex) end)
+    end
+    task.wait(0.35)
+    return HasActiveQuest()
+end
+local function NearestQuestEnemy()
+    local _, _, entry = CurrentQuest()
+    local mobName = QuestMobName(entry)
+    _G.LzyQuestStatus = "Quest: " .. tostring(mobName or "-") .. " (Lv " .. PlayerLevel() .. ")"
     local root = Root()
     local enemies = workspace:FindFirstChild("Enemies")
     if not root or not enemies then return nil end
     local best, bestDist = nil, math.huge
     for _, mob in ipairs(enemies:GetChildren()) do
-        local hrp = mob:FindFirstChild("HumanoidRootPart")
-        local hum = mob:FindFirstChildOfClass("Humanoid")
-        if hrp and hum and hum.Health > 0 then
-            local dist = (hrp.Position - root.Position).Magnitude
-            if dist < bestDist then best, bestDist = mob, dist end
+        if mobName == nil or mob.Name == mobName then
+            local hrp = mob:FindFirstChild("HumanoidRootPart")
+            local hum = mob:FindFirstChildOfClass("Humanoid")
+            if hrp and hum and hum.Health > 0 then
+                local dist = (hrp.Position - root.Position).Magnitude
+                if dist < bestDist then best, bestDist = mob, dist end
+            end
         end
     end
     return best
 end
+local function KillAura(target)
+    if not Flags.KillAura then return end
+    local root = Root()
+    local enemies = workspace:FindFirstChild("Enemies")
+    if not root or not enemies then return end
+    pcall(function()
+        if sethiddenproperty then
+            sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
+        end
+    end)
+    for _, mob in ipairs(enemies:GetChildren()) do
+        local hrp = mob:FindFirstChild("HumanoidRootPart")
+        local hum = mob:FindFirstChildOfClass("Humanoid")
+        if hrp and hum and hum.Health > 0 and (hrp.Position - root.Position).Magnitude <= 60 then
+            pcall(function()
+                hrp.CanCollide = false
+                hrp.CFrame = root.CFrame * CFrame.new(0, -Flags.FarmDistance, -3)
+                hrp.AssemblyLinearVelocity = Vector3.zero
+            end)
+        end
+    end
+    EquipTool()
+    local tool = Character() and Character():FindFirstChildOfClass("Tool")
+    if tool then pcall(function() tool:Activate() end) end
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton1(Vector2.new(0, 0))
+    end)
+end
 
--- Auto farm: teleport di atas mob terdekat + klik attack
+-- Auto farm mengikuti quest: ambil quest -> farm mob quest -> selesai ambil lagi
 task.spawn(function()
     while true do
-        task.wait(0.1)
+        task.wait(0.12)
         if Flags.AutoFarm then
-            local root, mob = Root(), NearestEnemy()
+            if not HasActiveQuest() then
+                TakeQuest()
+            end
+            local root, mob = Root(), NearestQuestEnemy()
             if root and mob then
                 local hrp = mob:FindFirstChild("HumanoidRootPart")
                 if hrp then
@@ -5871,11 +5960,10 @@ task.spawn(function()
                     root.CFrame = hrp.CFrame * CFrame.new(0, Flags.FarmDistance, 0)
                         * CFrame.Angles(math.rad(-90), 0, 0)
                     root.AssemblyLinearVelocity = Vector3.zero
-                    pcall(function()
-                        VirtualUser:CaptureController()
-                        VirtualUser:ClickButton1(Vector2.new(0, 0))
-                    end)
+                    KillAura(mob)
                 end
+            elseif not HasActiveQuest() then
+                TakeQuest()
             end
         end
     end
@@ -5953,7 +6041,7 @@ local Main = Instance.new("Frame")
 Main.Name = "Main"
 Main.Size = UDim2.new(0, 620, 0, 420)
 Main.Position = UDim2.new(0.5, -310, 0.5, -210)
-Main.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+Main.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
 Main.BorderSizePixel = 0
 Main.Active = true
 Main.Parent = Gui
@@ -5963,12 +6051,38 @@ stroke(Main)
 -- Top bar
 local Top = Instance.new("Frame")
 Top.Size = UDim2.new(1, 0, 0, 52)
-Top.BackgroundColor3 = Color3.fromRGB(24, 24, 32)
+Top.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
 Top.BorderSizePixel = 0
 Top.Parent = Main
 corner(Top, 12)
-label(Top, "Lzy hub", UDim2.new(0, 120, 0, 24), UDim2.new(0, 16, 0, 6), 18, true)
+label(Top, "Lzy hub - Blox Fruits", UDim2.new(0, 260, 0, 24), UDim2.new(0, 16, 0, 6), 18, true)
 label(Top, "Blox Fruits", UDim2.new(0, 160, 0, 18), UDim2.new(0, 16, 0, 29), 12, false, Color3.fromRGB(150, 150, 165))
+local StatusPill = Instance.new("Frame")
+StatusPill.Size = UDim2.new(0, 190, 0, 26)
+StatusPill.Position = UDim2.new(1, -292, 0, 13)
+StatusPill.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+StatusPill.BorderSizePixel = 0
+StatusPill.Parent = Top
+corner(StatusPill, 8)
+stroke(StatusPill)
+local StatusLabel = label(StatusPill, "● Quest: -", UDim2.new(1, -12, 1, 0), UDim2.new(0, 8, 0, 0), 11, false, Color3.fromRGB(190, 255, 190))
+task.spawn(function()
+    while Gui.Parent do
+        StatusLabel.Text = "● " .. tostring(_G.LzyQuestStatus or "Quest: -")
+        task.wait(0.5)
+    end
+end)
+local Footer = label(Main, "Lzy hub — Blox Fruits", UDim2.new(0, 300, 0, 16), UDim2.new(1, -316, 1, -20), 10, false, Color3.fromRGB(130, 130, 140))
+Footer.TextXAlignment = Enum.TextXAlignment.Right
+local Profile = Instance.new("Frame")
+Profile.Size = UDim2.new(0, 150, 0, 38)
+Profile.Position = UDim2.new(0, 10, 1, -48)
+Profile.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+Profile.BorderSizePixel = 0
+Profile.Parent = Main
+corner(Profile, 8)
+stroke(Profile)
+label(Profile, "Lifetime", UDim2.new(1, -16, 1, 0), UDim2.new(0, 14, 0, 0), 13, true, Color3.fromRGB(120, 170, 255))
 
 local function topButton(text, x)
     local b = Instance.new("TextButton")
@@ -6035,7 +6149,7 @@ end
 
 -- Tab list kiri, isi kanan (kayak UI Chop Tree)
 local TabList = Instance.new("Frame")
-TabList.Size = UDim2.new(0, 150, 1, -64)
+TabList.Size = UDim2.new(0, 150, 1, -116)
 TabList.Position = UDim2.new(0, 10, 0, 60)
 TabList.BackgroundTransparency = 1
 TabList.Parent = Main
@@ -6048,7 +6162,7 @@ local TabButtons = {}
 local function makePage(name)
     local page = Instance.new("ScrollingFrame")
     page.Name = name
-    page.Size = UDim2.new(1, -180, 1, -64)
+    page.Size = UDim2.new(1, -180, 1, -88)
     page.Position = UDim2.new(0, 170, 0, 60)
     page.BackgroundTransparency = 1
     page.BorderSizePixel = 0
@@ -6063,7 +6177,7 @@ local function makePage(name)
 
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 0, 38)
-    btn.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+    btn.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
     btn.Text = "  " .. name
     btn.TextColor3 = Color3.fromRGB(200, 200, 210)
     btn.Font = Enum.Font.GothamBold
@@ -6076,7 +6190,7 @@ local function makePage(name)
     btn.MouseButton1Click:Connect(function()
         for pageName, p in pairs(Pages) do
             p.Visible = pageName == name
-            TabButtons[pageName].BackgroundColor3 = pageName == name and Color3.fromRGB(88, 101, 242) or Color3.fromRGB(28, 28, 38)
+            TabButtons[pageName].BackgroundColor3 = pageName == name and Color3.fromRGB(22, 22, 28) or Color3.fromRGB(5, 5, 8)
             TabButtons[pageName].TextColor3 = pageName == name and Color3.new(1, 1, 1) or Color3.fromRGB(200, 200, 210)
         end
     end)
@@ -6086,7 +6200,7 @@ end
 local function row(page)
     local f = Instance.new("Frame")
     f.Size = UDim2.new(1, -8, 0, 44)
-    f.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+    f.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
     f.BorderSizePixel = 0
     f.Parent = page
     corner(f, 8)
@@ -6104,17 +6218,17 @@ local function addToggle(page, name, flag)
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(0, 52, 0, 26)
     btn.Position = UDim2.new(1, -64, 0.5, -13)
-    btn.Text = Flags[flag] and "ON" or "OFF"
+    btn.Text = Flags[flag] and "●" or "○"
     btn.Font = Enum.Font.GothamBold
     btn.TextSize = 12
-    btn.TextColor3 = Color3.new(1, 1, 1)
-    btn.BackgroundColor3 = Flags[flag] and Color3.fromRGB(37, 160, 80) or Color3.fromRGB(70, 70, 85)
+    btn.TextColor3 = Color3.fromRGB(10, 10, 10)
+    btn.BackgroundColor3 = Flags[flag] and Color3.fromRGB(245, 245, 245) or Color3.fromRGB(55, 55, 65)
     btn.Parent = f
     corner(btn, 13)
     btn.MouseButton1Click:Connect(function()
         Flags[flag] = not Flags[flag]
-        btn.Text = Flags[flag] and "ON" or "OFF"
-        btn.BackgroundColor3 = Flags[flag] and Color3.fromRGB(37, 160, 80) or Color3.fromRGB(70, 70, 85)
+        btn.Text = Flags[flag] and "●" or "○"
+        btn.BackgroundColor3 = Flags[flag] and Color3.fromRGB(245, 245, 245) or Color3.fromRGB(55, 55, 65)
     end)
 end
 
@@ -6157,8 +6271,9 @@ local function addButton(page, name, callback)
 end
 
 local MainPage = makePage("Main")
-addSection(MainPage, "Farm")
-addToggle(MainPage, "Auto Farm (mob terdekat)", "AutoFarm")
+addSection(MainPage, "Auto Farm Quest")
+addToggle(MainPage, "Auto Farm (ikut quest, selesai ambil lagi)", "AutoFarm")
+addToggle(MainPage, "Kill Aura", "KillAura")
 addSlider(MainPage, "Jarak Farm", "FarmDistance", 3, 20, 1)
 addSection(MainPage, "Codes")
 addButton(MainPage, "Redeem Semua Codes", function()
@@ -6199,5 +6314,5 @@ addButton(SettingsPage, "Tutup Script", function()
 end)
 
 Pages.Main.Visible = true
-TabButtons.Main.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+TabButtons.Main.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
 TabButtons.Main.TextColor3 = Color3.new(1, 1, 1)
