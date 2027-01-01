@@ -5914,13 +5914,14 @@ local function NearestQuestEnemy()
     local candidates = enemies:GetChildren()
     if mobName then
         for _, obj in ipairs(workspace:GetDescendants()) do
-            if obj:IsA("Model") and obj.Name == mobName then
+            if obj:IsA("Model") and obj.Name:find(mobName, 1, true) then
                 table.insert(candidates, obj)
             end
         end
     end
     for _, mob in ipairs(candidates) do
-        if mobName == nil or mob.Name == mobName then
+        local humCheck = mob:FindFirstChildOfClass("Humanoid")
+        if mobName == nil or mob.Name:find(mobName, 1, true) or (humCheck and humCheck.DisplayName and humCheck.DisplayName:find(mobName, 1, true)) then
             local hrp = mob:FindFirstChild("HumanoidRootPart")
             local hum = mob:FindFirstChildOfClass("Humanoid")
             if hrp and hum and hum.Health > 0 then
@@ -5987,8 +5988,10 @@ task.spawn(function()
                 local npc = npcs and npcName and npcs:FindFirstChild(npcName)
                 local npcRoot = npc and (npc:FindFirstChild("HumanoidRootPart") or npc:FindFirstChildWhichIsA("BasePart", true))
                 if npcRoot then
-                    local angle = tick() % (math.pi * 2)
-                    root.CFrame = npcRoot.CFrame * CFrame.new(math.cos(angle) * 120, 35, math.sin(angle) * 120)
+                    local step = math.floor(tick() / 2) % 8
+                    local offsets = {{120,0},{-120,0},{0,120},{0,-120},{180,180},{-180,180},{180,-180},{-180,-180}}
+                    local off = offsets[step + 1]
+                    root.CFrame = npcRoot.CFrame * CFrame.new(off[1], 35, off[2])
                     root.AssemblyLinearVelocity = Vector3.zero
                 end
                 if not HasActiveQuest() and tick() - lastQuestTake > 6 then
