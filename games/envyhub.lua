@@ -1,21 +1,26 @@
 -- Lzy hub
-local Players = game:GetService("Players")
-local LocalPlayer = Players.LocalPlayer
 task.spawn(function()
+	local Players = game:GetService("Players")
+	local LocalPlayer = Players.LocalPlayer
 	while true do
-		local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		if pg then
-			for _, v in ipairs(pg:GetDescendants()) do
-				if v:IsA("TextLabel") or v:IsA("TextButton") or v:IsA("TextBox") then
-					local t = v.Text
-					if type(t) == "string" and t ~= "" then
-						local n = t:gsub("[Ee][Nn][Vv][Yy]%s*[Hh][Uu][Bb]", "Lzy hub"):gsub("[Ee][Nn][Vv][Yy][Hh][Uu][Bb]", "Lzy hub"):gsub("[Ee][Nn][Vv][Yy]", "Lzy")
-						n = n:gsub("https://discord%.gg/[%w%-_]+", "https://discord.gg/s8Vf4Zj78"):gsub("discord%.gg/[%w%-_]+", "discord.gg/s8Vf4Zj78")
-						if n ~= t then v.Text = n end
+		pcall(function()
+			local roots = {}
+			local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+			if pg then table.insert(roots, pg) end
+			if gethui then local ok, h = pcall(gethui) if ok and h then table.insert(roots, h) end end
+			for _, root in ipairs(roots) do
+				for _, v in ipairs(root:GetDescendants()) do
+					if v:IsA("TextLabel") or v:IsA("TextButton") then
+						local t = v.Text
+						if type(t) == "string" and t ~= "" then
+							local n = t:gsub("[Ee][Nn][Vv][Yy]%s*[Hh][Uu][Bb]", "Lzy hub"):gsub("[Ee][Nn][Vv][Yy]", "Lzy")
+							n = n:gsub("https://discord%.gg/[%w%-_]+", "https://discord.gg/s8Vf4Zj78"):gsub("discord%.gg/[%w%-_]+", "discord.gg/s8Vf4Zj78")
+							if n ~= t then v.Text = n end
+						end
 					end
 				end
 			end
-		end
+		end)
 		task.wait(1)
 	end
 end)
