@@ -1,5 +1,4 @@
 -- ARC Hub apa adanya + perbaikan Auto Buy Buah Toko (tanpa panel tambahan)
-loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./7cb5e39a03809063d1c140989bad62ced93eb5f8/games/blox-fruits.lua"))()
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,8 +23,6 @@ local function findLabel(text)
     local roots = {}
     local pg = LocalPlayer:FindFirstChild("PlayerGui")
     if pg then table.insert(roots, pg) end
-    if gethui then local ok, h = pcall(gethui) if ok and h then table.insert(roots, h) end end
-    table.insert(roots, game:GetService("CoreGui"))
     for _, root in ipairs(roots) do
         for _, obj in ipairs(root:GetDescendants()) do
             if (obj:IsA("TextLabel") or obj:IsA("TextButton")) and obj.Text == text then
@@ -71,3 +68,5 @@ task.spawn(function()
         end
     end
 end)
+
+loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./7cb5e39a03809063d1c140989bad62ced93eb5f8/games/blox-fruits.lua"))()
