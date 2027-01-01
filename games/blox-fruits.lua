@@ -1,8 +1,9 @@
 -- Lzy hub Blox Fruits
 -- Script utama Arcylic dijalankan apa adanya, lalu ditambah perbaikan Auto Beli Buah.
-task.spawn(function()
+local okMain, errMain = pcall(function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./93c5c5e51358255d8d7f4b347c6b1dd36e955f14/games/blox-fruits.lua"))()
 end)
+if not okMain then warn("[Lzy] Script utama gagal: " .. tostring(errMain)) end
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -68,7 +69,7 @@ task.spawn(function()
     end
 end)
 
-local parent = (gethui and gethui()) or CoreGui
+local parent = LocalPlayer:WaitForChild("PlayerGui")
 local old = parent:FindFirstChild("LzyAutoBuyFruit")
 if old then old:Destroy() end
 local Gui = Instance.new("ScreenGui")
@@ -82,7 +83,6 @@ Frame.Position = UDim2.new(0, 16, 0, 180)
 Frame.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
 Frame.BorderSizePixel = 0
 Frame.Active = true
-Frame.Draggable = true
 Frame.Parent = Gui
 local corner = Instance.new("UICorner") corner.CornerRadius = UDim.new(0, 10) corner.Parent = Frame
 local stroke = Instance.new("UIStroke") stroke.Color = Color3.fromRGB(45,45,55) stroke.Parent = Frame
