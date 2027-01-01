@@ -1,16 +1,18 @@
 # Lzy hub
 
-Satu loader untuk dua game. Loader otomatis memilih script sesuai game yang sedang dimainkan.
+Satu loader untuk empat game. Loader otomatis memilih script sesuai game yang sedang dimainkan.
 
 ## Game yang didukung
 
-- **Chop Tree and Grow an Egg**
+- **Steal a Brainrot**
 - **Blox Fruits** (Sea 1, Sea 2, Sea 3)
+- **Steal an Egg**
+- **Chop Tree and Grow an Egg**
 
 ## Loadstring
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./f5b65b2d688747a90dc469d315df673923dff576/loader.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/LzyHub0fficial/loader./main/loader.lua"))()
 ```
 
 ## Discord
