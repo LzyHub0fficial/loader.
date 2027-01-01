@@ -8,6 +8,7 @@ task.spawn(function()
 			local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
 			if pg then table.insert(roots, pg) end
 			if gethui then local ok, h = pcall(gethui) if ok and h then table.insert(roots, h) end end
+			local ok2, cg = pcall(function() return game:GetService("CoreGui") end) if ok2 and cg then table.insert(roots, cg) end
 			for _, root in ipairs(roots) do
 				for _, v in ipairs(root:GetDescendants()) do
 					if v:IsA("TextLabel") or v:IsA("TextButton") then
