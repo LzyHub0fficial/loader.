@@ -3404,9 +3404,7 @@ local G = (function()
                         I = S
                     end
                 end
-                if I then
-                    S[I] = true
-                end
+                S[I or 1] = true
             else
                 for M, I in pairs(q) do
                     if type(M) == "number" and I then
@@ -3613,6 +3611,7 @@ local G = (function()
             local C = wp[S]
             if type(C) == "string" or type(C) == "number" then
                 u = C
+                pcall(p, {key = C})
             end
             local O = lp(M, S, I, G, function(M)
                 p(M)
@@ -4169,7 +4168,8 @@ local G = (function()
             end, "Sakura", false)
         end
         local function ip(M)
-            return yp[tonumber(M:GetAttribute("Slot"))] or E.TargetEgg
+            local slot = tonumber(M:GetAttribute("Slot"))
+            return yp[slot] or wp["Target Egg Incubator " .. tostring(slot)] or wp["Target Egg"] or E.TargetEgg
         end
         local function Jp(M)
             return table.find(K.EggKeys, ip(M)) or 6
