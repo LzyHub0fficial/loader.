@@ -14,7 +14,7 @@ task.spawn(function()
 					if v:IsA("TextLabel") or v:IsA("TextButton") then
 						local t = v.Text
 						if type(t) == "string" and t ~= "" then
-							local n = t:gsub("[Aa][Cc][Ee]%s*[Dd][Uu][Ee][Ll]", "Lzy hub"):gsub("[Ee][Nn][Vv][Yy]%s*[Hh][Uu][Bb]", "Lzy hub"):gsub("[Aa][Cc][Ee]", "Lzy"):gsub("[Ee][Nn][Vv][Yy]", "Lzy"):gsub("[Ss][Aa][Bb][Xx]", "Lzy"):gsub("[Ee][Cc][Hh][Oo]%s*[Hh][Uu][Bb]", "Lzy hub"):gsub("[Ee][Cc][Hh][Oo]", "Lzy"):gsub("[Vv][Aa][Mm][Pp][Ii][Rr][Ee]%s*[Hh][Uu][Bb]", "Lzy hub"):gsub("[Vv][Aa][Mm][Pp][Ii][Rr][Ee]", "Lzy")
+							local n = t:gsub("[Aa][Cc][Ee]%s*[Dd][Uu][Ee][Ll]", "Lzy hub"):gsub("[Ee][Nn][Vv][Yy]%s*[Hh][Uu][Bb]", "Lzy hub"):gsub("[Aa][Cc][Ee]", "Lzy"):gsub("[Ee][Nn][Vv][Yy]", "Lzy"):gsub("[Ss][Aa][Bb][Xx]", "Lzy"):gsub("[Ee][Cc][Hh][Oo]%s*[Hh][Uu][Bb]", "Lzy hub"):gsub("[Ee][Cc][Hh][Oo]", "Lzy"):gsub("[Vv][Aa][Mm][Pp][Ii][Rr][Ee]%s*[Hh][Uu][Bb]", "Lzy hub"):gsub("[Vv][Aa][Mm][Pp][Ii][Rr][Ee]", "Lzy"):gsub("^VAMP$", "LZY"):gsub("^IRE$", "HUB"):gsub("LEAKED BY[^%w]*[%w_%-/ ]*", "Lzy hub")
 							n = n:gsub("https://discord%.gg/[%w%-_]+", "https://discord.gg/s8Vf4Zj78"):gsub("discord%.gg/[%w%-_]+", "discord.gg/s8Vf4Zj78")
 							if n ~= t then v.Text = n end
 						end
