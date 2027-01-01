@@ -5868,11 +5868,19 @@ local function QuestMobName(entry)
     end
     return entry and entry.Name
 end
+local lastQuestTake = 0
 local function HasActiveQuest()
     local gui = LocalPlayer:FindFirstChild("PlayerGui")
-    local main = gui and gui:FindFirstChild("Main")
-    local quest = main and main:FindFirstChild("Quest")
-    return quest and quest.Visible == true
+    if not gui then return false end
+    for _, obj in ipairs(gui:GetDescendants()) do
+        if obj:IsA("GuiObject") and obj.Visible and (obj.Name == "Quest" or obj.Name == "QuestFrame") then
+            return true
+        end
+        if obj:IsA("TextLabel") and obj.Visible and obj.Text and obj.Text:find("%(%d+/%d+%)") then
+            return true
+        end
+    end
+    return false
 end
 local function TakeQuest()
     local questName, questIndex, entry = CurrentQuest()
@@ -5891,8 +5899,9 @@ local function TakeQuest()
     if remote then
         pcall(function() remote:InvokeServer("StartQuest", questName, questIndex) end)
     end
+    lastQuestTake = tick()
     task.wait(0.35)
-    return HasActiveQuest()
+    return true
 end
 local function NearestQuestEnemy()
     local _, _, entry = CurrentQuest()
@@ -5902,7 +5911,15 @@ local function NearestQuestEnemy()
     local enemies = workspace:FindFirstChild("Enemies")
     if not root or not enemies then return nil end
     local best, bestDist = nil, math.huge
-    for _, mob in ipairs(enemies:GetChildren()) do
+    local candidates = enemies:GetChildren()
+    if mobName then
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("Model") and obj.Name == mobName then
+                table.insert(candidates, obj)
+            end
+        end
+    end
+    for _, mob in ipairs(candidates) do
         if mobName == nil or mob.Name == mobName then
             local hrp = mob:FindFirstChild("HumanoidRootPart")
             local hum = mob:FindFirstChildOfClass("Humanoid")
@@ -5949,7 +5966,7 @@ task.spawn(function()
     while true do
         task.wait(0.12)
         if Flags.AutoFarm then
-            if not HasActiveQuest() then
+            if not HasActiveQuest() and tick() - lastQuestTake > 6 then
                 TakeQuest()
             end
             local root, mob = Root(), NearestQuestEnemy()
@@ -5962,8 +5979,21 @@ task.spawn(function()
                     root.AssemblyLinearVelocity = Vector3.zero
                     KillAura(mob)
                 end
-            elseif not HasActiveQuest() then
-                TakeQuest()
+            elseif root then
+                -- Mob quest belum ke-load: keliling area NPC biar musuh spawn/ke-load
+                local questName = CurrentQuest()
+                local npcName = GuideModule.Data.NPCs[questName]
+                local npcs = workspace:FindFirstChild("NPCs")
+                local npc = npcs and npcName and npcs:FindFirstChild(npcName)
+                local npcRoot = npc and (npc:FindFirstChild("HumanoidRootPart") or npc:FindFirstChildWhichIsA("BasePart", true))
+                if npcRoot then
+                    local angle = tick() % (math.pi * 2)
+                    root.CFrame = npcRoot.CFrame * CFrame.new(math.cos(angle) * 120, 35, math.sin(angle) * 120)
+                    root.AssemblyLinearVelocity = Vector3.zero
+                end
+                if not HasActiveQuest() and tick() - lastQuestTake > 6 then
+                    TakeQuest()
+                end
             end
         end
     end
