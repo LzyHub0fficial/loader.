@@ -880,7 +880,7 @@ local I = (function()
                 T("Discord Link Copied")
             end)
         end
-        mp(g.Discord, "Discord", "discord.gg/nasirendanglua", "https://discord.gg/nasirendanglua")
+        mp(g.Discord, "Discord", "discord.gg/s8Vf4Zj78", "https://discord.gg/s8Vf4Zj78")
         local Kp = "nrlscript"
         local dp = E.Text
         local gp = d
