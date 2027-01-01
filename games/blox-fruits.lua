@@ -5807,7 +5807,7 @@ local VirtualUser = game:GetService("VirtualUser")
 local LocalPlayer = Players.LocalPlayer
 
 local Flags = {
-    AutoFarm = false, KillAura = true, FarmDistance = 8, WalkSpeed = 16, JumpPower = 50,
+    AutoFarm = false, FarmDistance = 8, WalkSpeed = 16, JumpPower = 50,
     NoClip = false, Fly = false, FlySpeed = 60, AntiAFK = false,
 }
 
@@ -5842,135 +5842,28 @@ local function EquipTool()
     if tool then hum:EquipTool(tool) end
 end
 
-_G.LzyQuestStatus = "Quest: -"
-local function PlayerLevel()
-    local data = LocalPlayer:FindFirstChild("Data")
-    local level = data and data:FindFirstChild("Level")
-    return level and level.Value or 1
-end
-local function CurrentQuest()
-    local level = PlayerLevel()
-    local bestName, bestIndex, bestEntry = nil, nil, nil
-    for questName, entries in pairs(Quests) do
-        for index, entry in ipairs(entries) do
-            if entry.LevelReq and entry.LevelReq <= level then
-                if not bestEntry or entry.LevelReq > bestEntry.LevelReq then
-                    bestName, bestIndex, bestEntry = questName, index, entry
-                end
-            end
-        end
-    end
-    return bestName, bestIndex, bestEntry
-end
-local function QuestMobName(entry)
-    if entry and entry.Task then
-        for mobName in pairs(entry.Task) do return mobName end
-    end
-    return entry and entry.Name
-end
-local lastQuestTake = 0
-local function HasActiveQuest()
-    local gui = LocalPlayer:FindFirstChild("PlayerGui")
-    if not gui then return false end
-    for _, obj in ipairs(gui:GetDescendants()) do
-        if obj:IsA("GuiObject") and obj.Visible and (obj.Name == "Quest" or obj.Name == "QuestFrame") then
-            return true
-        end
-        if obj:IsA("TextLabel") and obj.Visible and obj.Text and obj.Text:find("%(%d+/%d+%)") then
-            return true
-        end
-    end
-    return false
-end
-local function TakeQuest()
-    local questName, questIndex, entry = CurrentQuest()
-    if not questName then return false end
-    _G.LzyQuestStatus = "Quest: " .. tostring(QuestMobName(entry) or questName)
-    local root = Root()
-    local npcName = GuideModule.Data.NPCs[questName]
-    local npcs = workspace:FindFirstChild("NPCs")
-    local npc = npcs and npcName and npcs:FindFirstChild(npcName)
-    local npcRoot = npc and (npc:FindFirstChild("HumanoidRootPart") or npc:FindFirstChildWhichIsA("BasePart", true))
-    if root and npcRoot then
-        root.CFrame = npcRoot.CFrame * CFrame.new(0, 3, 3)
-        task.wait(0.35)
-    end
-    local remote = CommF()
-    if remote then
-        pcall(function() remote:InvokeServer("StartQuest", questName, questIndex) end)
-    end
-    lastQuestTake = tick()
-    task.wait(0.35)
-    return true
-end
-local function NearestQuestEnemy()
-    local _, _, entry = CurrentQuest()
-    local mobName = QuestMobName(entry)
-    _G.LzyQuestStatus = "Quest: " .. tostring(mobName or "-") .. " (Lv " .. PlayerLevel() .. ")"
+local function NearestEnemy()
     local root = Root()
     local enemies = workspace:FindFirstChild("Enemies")
     if not root or not enemies then return nil end
     local best, bestDist = nil, math.huge
-    local candidates = enemies:GetChildren()
-    if mobName then
-        for _, obj in ipairs(workspace:GetDescendants()) do
-            if obj:IsA("Model") and obj.Name:find(mobName, 1, true) then
-                table.insert(candidates, obj)
-            end
-        end
-    end
-    for _, mob in ipairs(candidates) do
-        local humCheck = mob:FindFirstChildOfClass("Humanoid")
-        if mobName == nil or mob.Name:find(mobName, 1, true) or (humCheck and humCheck.DisplayName and humCheck.DisplayName:find(mobName, 1, true)) then
-            local hrp = mob:FindFirstChild("HumanoidRootPart")
-            local hum = mob:FindFirstChildOfClass("Humanoid")
-            if hrp and hum and hum.Health > 0 then
-                local dist = (hrp.Position - root.Position).Magnitude
-                if dist < bestDist then best, bestDist = mob, dist end
-            end
+    for _, mob in ipairs(enemies:GetChildren()) do
+        local hrp = mob:FindFirstChild("HumanoidRootPart")
+        local hum = mob:FindFirstChildOfClass("Humanoid")
+        if hrp and hum and hum.Health > 0 then
+            local dist = (hrp.Position - root.Position).Magnitude
+            if dist < bestDist then best, bestDist = mob, dist end
         end
     end
     return best
 end
-local function KillAura(target)
-    if not Flags.KillAura then return end
-    local root = Root()
-    local enemies = workspace:FindFirstChild("Enemies")
-    if not root or not enemies then return end
-    pcall(function()
-        if sethiddenproperty then
-            sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
-        end
-    end)
-    for _, mob in ipairs(enemies:GetChildren()) do
-        local hrp = mob:FindFirstChild("HumanoidRootPart")
-        local hum = mob:FindFirstChildOfClass("Humanoid")
-        if hrp and hum and hum.Health > 0 and (hrp.Position - root.Position).Magnitude <= 60 then
-            pcall(function()
-                hrp.CanCollide = false
-                hrp.CFrame = root.CFrame * CFrame.new(0, -Flags.FarmDistance, -3)
-                hrp.AssemblyLinearVelocity = Vector3.zero
-            end)
-        end
-    end
-    EquipTool()
-    local tool = Character() and Character():FindFirstChildOfClass("Tool")
-    if tool then pcall(function() tool:Activate() end) end
-    pcall(function()
-        VirtualUser:CaptureController()
-        VirtualUser:ClickButton1(Vector2.new(0, 0))
-    end)
-end
 
--- Auto farm mengikuti quest: ambil quest -> farm mob quest -> selesai ambil lagi
+-- Auto farm: teleport di atas mob terdekat + klik attack
 task.spawn(function()
     while true do
-        task.wait(0.12)
+        task.wait(0.1)
         if Flags.AutoFarm then
-            if not HasActiveQuest() and tick() - lastQuestTake > 6 then
-                TakeQuest()
-            end
-            local root, mob = Root(), NearestQuestEnemy()
+            local root, mob = Root(), NearestEnemy()
             if root and mob then
                 local hrp = mob:FindFirstChild("HumanoidRootPart")
                 if hrp then
@@ -5978,24 +5871,10 @@ task.spawn(function()
                     root.CFrame = hrp.CFrame * CFrame.new(0, Flags.FarmDistance, 0)
                         * CFrame.Angles(math.rad(-90), 0, 0)
                     root.AssemblyLinearVelocity = Vector3.zero
-                    KillAura(mob)
-                end
-            elseif root then
-                -- Mob quest belum ke-load: keliling area NPC biar musuh spawn/ke-load
-                local questName = CurrentQuest()
-                local npcName = GuideModule.Data.NPCs[questName]
-                local npcs = workspace:FindFirstChild("NPCs")
-                local npc = npcs and npcName and npcs:FindFirstChild(npcName)
-                local npcRoot = npc and (npc:FindFirstChild("HumanoidRootPart") or npc:FindFirstChildWhichIsA("BasePart", true))
-                if npcRoot then
-                    local step = math.floor(tick() / 2) % 8
-                    local offsets = {{120,0},{-120,0},{0,120},{0,-120},{180,180},{-180,180},{180,-180},{-180,-180}}
-                    local off = offsets[step + 1]
-                    root.CFrame = npcRoot.CFrame * CFrame.new(off[1], 35, off[2])
-                    root.AssemblyLinearVelocity = Vector3.zero
-                end
-                if not HasActiveQuest() and tick() - lastQuestTake > 6 then
-                    TakeQuest()
+                    pcall(function()
+                        VirtualUser:CaptureController()
+                        VirtualUser:ClickButton1(Vector2.new(0, 0))
+                    end)
                 end
             end
         end
@@ -6028,324 +5907,75 @@ LocalPlayer.Idled:Connect(function()
     end
 end)
 
--- ================= UI Lzy hub (gaya script Chop Tree) =================
-local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
-local CoreGui = game:GetService("CoreGui")
+-- ================= UI =================
+local Window = Library:MakeWindow({
+    Title = "redz hub",
+    SubTitle = "Blox Fruits",
+    ScriptFolder = "redz-hub-bloxfruits",
+})
 
-local guiParent = (gethui and gethui()) or CoreGui
-local oldGui = guiParent:FindFirstChild("LzyHubBloxFruits")
-if oldGui then oldGui:Destroy() end
-
-local Gui = Instance.new("ScreenGui")
-Gui.Name = "LzyHubBloxFruits"
-Gui.ResetOnSpawn = false
-Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-Gui.Parent = guiParent
-
-local function corner(parent, radius)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius or 8)
-    c.Parent = parent
-    return c
-end
-local function stroke(parent, color)
-    local st = Instance.new("UIStroke")
-    st.Color = color or Color3.fromRGB(45, 45, 55)
-    st.Thickness = 1
-    st.Parent = parent
-    return st
-end
-local function label(parent, text, size, pos, textSize, bold, color)
-    local l = Instance.new("TextLabel")
-    l.BackgroundTransparency = 1
-    l.Size = size
-    l.Position = pos
-    l.Text = text
-    l.TextSize = textSize or 14
-    l.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
-    l.TextColor3 = color or Color3.fromRGB(235, 235, 240)
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    l.Parent = parent
-    return l
-end
-
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.new(0, 620, 0, 420)
-Main.Position = UDim2.new(0.5, -310, 0.5, -210)
-Main.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
-Main.BorderSizePixel = 0
-Main.Active = true
-Main.Parent = Gui
-corner(Main, 12)
-stroke(Main)
-
--- Top bar
-local Top = Instance.new("Frame")
-Top.Size = UDim2.new(1, 0, 0, 52)
-Top.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
-Top.BorderSizePixel = 0
-Top.Parent = Main
-corner(Top, 12)
-label(Top, "Lzy hub - Blox Fruits", UDim2.new(0, 260, 0, 24), UDim2.new(0, 16, 0, 6), 18, true)
-label(Top, "Blox Fruits", UDim2.new(0, 160, 0, 18), UDim2.new(0, 16, 0, 29), 12, false, Color3.fromRGB(150, 150, 165))
-local StatusPill = Instance.new("Frame")
-StatusPill.Size = UDim2.new(0, 190, 0, 26)
-StatusPill.Position = UDim2.new(1, -292, 0, 13)
-StatusPill.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
-StatusPill.BorderSizePixel = 0
-StatusPill.Parent = Top
-corner(StatusPill, 8)
-stroke(StatusPill)
-local StatusLabel = label(StatusPill, "● Quest: -", UDim2.new(1, -12, 1, 0), UDim2.new(0, 8, 0, 0), 11, false, Color3.fromRGB(190, 255, 190))
-task.spawn(function()
-    while Gui.Parent do
-        StatusLabel.Text = "● " .. tostring(_G.LzyQuestStatus or "Quest: -")
-        task.wait(0.5)
-    end
-end)
-local Footer = label(Main, "Lzy hub — Blox Fruits", UDim2.new(0, 300, 0, 16), UDim2.new(1, -316, 1, -20), 10, false, Color3.fromRGB(130, 130, 140))
-Footer.TextXAlignment = Enum.TextXAlignment.Right
-local Profile = Instance.new("Frame")
-Profile.Size = UDim2.new(0, 150, 0, 38)
-Profile.Position = UDim2.new(0, 10, 1, -48)
-Profile.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
-Profile.BorderSizePixel = 0
-Profile.Parent = Main
-corner(Profile, 8)
-stroke(Profile)
-label(Profile, "Lifetime", UDim2.new(1, -16, 1, 0), UDim2.new(0, 14, 0, 0), 13, true, Color3.fromRGB(120, 170, 255))
-
-local function topButton(text, x)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0, 34, 0, 34)
-    b.Position = UDim2.new(1, x, 0, 9)
-    b.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
-    b.Text = text
-    b.TextColor3 = Color3.fromRGB(235, 235, 240)
-    b.Font = Enum.Font.GothamBold
-    b.TextSize = 16
-    b.Parent = Top
-    corner(b, 8)
-    return b
-end
-local MinBtn = topButton("-", -82)
-local CloseBtn = topButton("X", -42)
-
-local OpenBtn = Instance.new("TextButton")
-OpenBtn.Size = UDim2.new(0, 52, 0, 52)
-OpenBtn.Position = UDim2.new(0, 16, 0.5, -26)
-OpenBtn.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
-OpenBtn.Text = "Lzy"
-OpenBtn.TextColor3 = Color3.new(1, 1, 1)
-OpenBtn.Font = Enum.Font.GothamBold
-OpenBtn.TextSize = 15
-OpenBtn.Visible = false
-OpenBtn.Parent = Gui
-corner(OpenBtn, 26)
-
-MinBtn.MouseButton1Click:Connect(function()
-    Main.Visible = false
-    OpenBtn.Visible = true
-end)
-OpenBtn.MouseButton1Click:Connect(function()
-    Main.Visible = true
-    OpenBtn.Visible = false
-end)
-CloseBtn.MouseButton1Click:Connect(function()
-    Gui:Destroy()
-end)
-
--- Drag window
-do
-    local dragging, dragStart, startPos = false, nil, nil
-    Top.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = Main.Position
+local MainTab = Window:MakeTab({ Name = "Main", Icon = "home" })
+MainTab:AddSection({ Name = "Farm" })
+MainTab:AddToggle({
+    Name = "Auto Farm (mob terdekat)",
+    Default = false,
+    Callback = function(v) Flags.AutoFarm = v end,
+})
+MainTab:AddSlider({
+    Name = "Jarak Farm", Min = 3, Max = 20, Increment = 1, Default = 8,
+    Callback = function(v) Flags.FarmDistance = v end,
+})
+MainTab:AddButton({
+    Name = "Redeem Semua Codes",
+    Callback = function()
+        local remote = CommF()
+        if not remote then return end
+        for _, code in ipairs(Codes) do
+            pcall(function() remote:InvokeServer("RedeemCode", code) end)
+            task.wait(0.2)
         end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local delta = input.Position - dragStart
-            Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = false
-        end
-    end)
-end
+    end,
+})
 
--- Tab list kiri, isi kanan (kayak UI Chop Tree)
-local TabList = Instance.new("Frame")
-TabList.Size = UDim2.new(0, 150, 1, -116)
-TabList.Position = UDim2.new(0, 10, 0, 60)
-TabList.BackgroundTransparency = 1
-TabList.Parent = Main
-local tabLayout = Instance.new("UIListLayout")
-tabLayout.Padding = UDim.new(0, 6)
-tabLayout.Parent = TabList
+local PlayerTab = Window:MakeTab({ Name = "Player", Icon = "user" })
+PlayerTab:AddSlider({
+    Name = "WalkSpeed", Min = 16, Max = 300, Increment = 1, Default = 16,
+    Callback = function(v) Flags.WalkSpeed = v end,
+})
+PlayerTab:AddSlider({
+    Name = "JumpPower", Min = 50, Max = 300, Increment = 1, Default = 50,
+    Callback = function(v) Flags.JumpPower = v end,
+})
+PlayerTab:AddToggle({
+    Name = "NoClip", Default = false,
+    Callback = function(v) Flags.NoClip = v end,
+})
+PlayerTab:AddToggle({
+    Name = "Fly (ikut arah jalan)", Default = false,
+    Callback = function(v) Flags.Fly = v end,
+})
+PlayerTab:AddSlider({
+    Name = "Fly Speed", Min = 20, Max = 300, Increment = 5, Default = 60,
+    Callback = function(v) Flags.FlySpeed = v end,
+})
 
-local Pages = {}
-local TabButtons = {}
-local function makePage(name)
-    local page = Instance.new("ScrollingFrame")
-    page.Name = name
-    page.Size = UDim2.new(1, -180, 1, -88)
-    page.Position = UDim2.new(0, 170, 0, 60)
-    page.BackgroundTransparency = 1
-    page.BorderSizePixel = 0
-    page.ScrollBarThickness = 4
-    page.CanvasSize = UDim2.new(0, 0, 0, 0)
-    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    page.Visible = false
-    page.Parent = Main
-    local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 8)
-    layout.Parent = page
+local MiscTab = Window:MakeTab({ Name = "Misc", Icon = "settings" })
+MiscTab:AddToggle({
+    Name = "Anti AFK", Default = false,
+    Callback = function(v) Flags.AntiAFK = v end,
+})
+MiscTab:AddButton({
+    Name = "Rejoin Server",
+    Callback = function()
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+    end,
+})
+MiscTab:AddButton({
+    Name = "Server Hop",
+    Callback = function()
+        TeleportService:Teleport(game.PlaceId, LocalPlayer)
+    end,
+})
 
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 38)
-    btn.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
-    btn.Text = "  " .. name
-    btn.TextColor3 = Color3.fromRGB(200, 200, 210)
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 14
-    btn.TextXAlignment = Enum.TextXAlignment.Left
-    btn.Parent = TabList
-    corner(btn, 8)
-    Pages[name] = page
-    TabButtons[name] = btn
-    btn.MouseButton1Click:Connect(function()
-        for pageName, p in pairs(Pages) do
-            p.Visible = pageName == name
-            TabButtons[pageName].BackgroundColor3 = pageName == name and Color3.fromRGB(22, 22, 28) or Color3.fromRGB(5, 5, 8)
-            TabButtons[pageName].TextColor3 = pageName == name and Color3.new(1, 1, 1) or Color3.fromRGB(200, 200, 210)
-        end
-    end)
-    return page
-end
+Window:SelectTab(1)
 
-local function row(page)
-    local f = Instance.new("Frame")
-    f.Size = UDim2.new(1, -8, 0, 44)
-    f.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
-    f.BorderSizePixel = 0
-    f.Parent = page
-    corner(f, 8)
-    return f
-end
-
-local function addSection(page, text)
-    local l = label(page, text, UDim2.new(1, -8, 0, 24), UDim2.new(0, 2, 0, 0), 15, true, Color3.fromRGB(160, 170, 255))
-    return l
-end
-
-local function addToggle(page, name, flag)
-    local f = row(page)
-    label(f, name, UDim2.new(1, -80, 1, 0), UDim2.new(0, 12, 0, 0), 14, false)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 52, 0, 26)
-    btn.Position = UDim2.new(1, -64, 0.5, -13)
-    btn.Text = Flags[flag] and "●" or "○"
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 12
-    btn.TextColor3 = Color3.fromRGB(10, 10, 10)
-    btn.BackgroundColor3 = Flags[flag] and Color3.fromRGB(245, 245, 245) or Color3.fromRGB(55, 55, 65)
-    btn.Parent = f
-    corner(btn, 13)
-    btn.MouseButton1Click:Connect(function()
-        Flags[flag] = not Flags[flag]
-        btn.Text = Flags[flag] and "●" or "○"
-        btn.BackgroundColor3 = Flags[flag] and Color3.fromRGB(245, 245, 245) or Color3.fromRGB(55, 55, 65)
-    end)
-end
-
-local function addSlider(page, name, flag, min, max, step)
-    local f = row(page)
-    local valueLabel = label(f, name .. ": " .. tostring(Flags[flag]), UDim2.new(1, -120, 1, 0), UDim2.new(0, 12, 0, 0), 14, false)
-    local function smallButton(text, x, delta)
-        local b = Instance.new("TextButton")
-        b.Size = UDim2.new(0, 34, 0, 30)
-        b.Position = UDim2.new(1, x, 0.5, -15)
-        b.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
-        b.Text = text
-        b.TextColor3 = Color3.new(1, 1, 1)
-        b.Font = Enum.Font.GothamBold
-        b.TextSize = 16
-        b.Parent = f
-        corner(b, 8)
-        b.MouseButton1Click:Connect(function()
-            Flags[flag] = math.clamp(Flags[flag] + delta, min, max)
-            valueLabel.Text = name .. ": " .. tostring(Flags[flag])
-        end)
-    end
-    smallButton("-", -84, -step)
-    smallButton("+", -44, step)
-end
-
-local function addButton(page, name, callback)
-    local f = row(page)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 1, 0)
-    btn.BackgroundTransparency = 1
-    btn.Text = name
-    btn.TextColor3 = Color3.fromRGB(235, 235, 240)
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 14
-    btn.Parent = f
-    btn.MouseButton1Click:Connect(function()
-        task.spawn(callback)
-    end)
-end
-
-local MainPage = makePage("Main")
-addSection(MainPage, "Auto Farm Quest")
-addToggle(MainPage, "Auto Farm (ikut quest, selesai ambil lagi)", "AutoFarm")
-addToggle(MainPage, "Kill Aura", "KillAura")
-addSlider(MainPage, "Jarak Farm", "FarmDistance", 3, 20, 1)
-addSection(MainPage, "Codes")
-addButton(MainPage, "Redeem Semua Codes", function()
-    local remote = CommF()
-    if not remote then return end
-    for _, code in ipairs(Codes) do
-        pcall(function() remote:InvokeServer("RedeemCode", code) end)
-        task.wait(0.2)
-    end
-end)
-
-local PlayerPage = makePage("Player")
-addSection(PlayerPage, "Movement")
-addSlider(PlayerPage, "WalkSpeed", "WalkSpeed", 16, 300, 4)
-addSlider(PlayerPage, "JumpPower", "JumpPower", 50, 300, 5)
-addToggle(PlayerPage, "NoClip", "NoClip")
-addToggle(PlayerPage, "Fly (ikut arah jalan)", "Fly")
-addSlider(PlayerPage, "Fly Speed", "FlySpeed", 20, 300, 5)
-
-local MiscPage = makePage("Misc")
-addSection(MiscPage, "Misc")
-addToggle(MiscPage, "Anti AFK", "AntiAFK")
-addButton(MiscPage, "Rejoin Server", function()
-    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
-end)
-addButton(MiscPage, "Server Hop", function()
-    TeleportService:Teleport(game.PlaceId, LocalPlayer)
-end)
-
-local SettingsPage = makePage("Settings")
-addSection(SettingsPage, "Settings")
-addButton(SettingsPage, "Sembunyikan UI", function()
-    Main.Visible = false
-    OpenBtn.Visible = true
-end)
-addButton(SettingsPage, "Tutup Script", function()
-    Gui:Destroy()
-end)
-
-Pages.Main.Visible = true
-TabButtons.Main.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
-TabButtons.Main.TextColor3 = Color3.new(1, 1, 1)
