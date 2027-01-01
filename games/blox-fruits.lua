@@ -5915,7 +5915,7 @@ local Window = Library:MakeWindow({
 })
 
 local MainTab = Window:MakeTab({ Name = "Main", Icon = "home" })
-MainTab:AddSection({ Name = "Farm" })
+MainTab:AddSection("Farm")
 MainTab:AddToggle({
     Name = "Auto Farm (mob terdekat)",
     Default = false,
