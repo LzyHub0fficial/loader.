@@ -3695,6 +3695,7 @@ local G = (function()
                     end
                 end
                 if F == "AutoCollectAll" then
+                    E.AutoCollect = G
                     S.Set(G)
                     if G then
                         M.showToast("Travel Method untuk berangkat saja; pickup hold dan pulang berjalan.", 6)
