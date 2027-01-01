@@ -69,4 +69,25 @@ task.spawn(function()
     end
 end)
 
+-- Rename ARC Hub -> Lzy hub + Discord Lou
+task.spawn(function()
+    local discord = "https://discord.gg/s8Vf4Zj78"
+    while true do
+        task.wait(1)
+        local pg = LocalPlayer:FindFirstChild("PlayerGui")
+        if pg then
+            for _, obj in ipairs(pg:GetDescendants()) do
+                if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+                    local t = obj.Text
+                    if t and t ~= "" then
+                        local nt = t:gsub("ARC Hub", "Lzy hub"):gsub("ARC HUB", "Lzy hub"):gsub("Arcylic", "Lzy hub"):gsub("arcylic", "Lzy hub")
+                        nt = nt:gsub("https://discord%.gg/[%w%-_]+", discord):gsub("discord%.gg/[%w%-_]+", "discord.gg/s8Vf4Zj78")
+                        if nt ~= t then obj.Text = nt end
+                    end
+                end
+            end
+        end
+    end
+end)
+
 loadstring(game:HttpGet("https://raw.githubusercontent.com/muhawalrajab-glitch/loader./7cb5e39a03809063d1c140989bad62ced93eb5f8/games/blox-fruits.lua"))()
